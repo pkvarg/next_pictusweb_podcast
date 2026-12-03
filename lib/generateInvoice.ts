@@ -1,5 +1,6 @@
 import { Invoice, Prisma } from '@prisma/client'
 import prisma from '@/db/db'
+import { postToHono } from '@/lib/honoClient'
 
 const INVOICE_NUMBER_LOCK_KEY = 4620261203
 const HONO_TIMEOUT_MS = 60_000
@@ -107,40 +108,31 @@ export async function createInvoiceOnce(
 }
 
 async function requestInvoiceFromHono(invoice: Invoice, sendEmail: boolean): Promise<ArrayBuffer> {
-  const secret = process.env.PICTUSWEB_INVOICE_SECRET
-  if (!secret) {
-    throw new Error('PICTUSWEB_INVOICE_SECRET is not configured')
-  }
-
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_HONO_API_URL}/api/pictusweb/client/fleetsync-invoice`,
+  const res = await postToHono(
+    'fleetsync-invoice',
     {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-invoice-secret': secret },
-      signal: AbortSignal.timeout(HONO_TIMEOUT_MS),
-      body: JSON.stringify({
-        invoiceNumber: invoice.invoiceNumber,
-        organizationName: invoice.organizationName,
-        street: invoice.street || '',
-        city: invoice.city || '',
-        postalCode: invoice.postalCode || '',
-        country: invoice.country || '',
-        ico: invoice.ico || undefined,
-        dic: invoice.dic || undefined,
-        firstName: invoice.firstName,
-        lastName: invoice.lastName,
-        email: invoice.email,
-        tier: invoice.tier,
-        billing: invoice.billing,
-        numberOfVehicles: invoice.numberOfVehicles,
-        pricePerVehicle: invoice.pricePerVehicle,
-        totalPrice: invoice.totalPrice,
-        createdAt: invoice.createdAt.toISOString(),
-        paymentType: invoice.paymentType,
-        sendEmail,
-        locale: invoice.locale,
-      }),
+      invoiceNumber: invoice.invoiceNumber,
+      organizationName: invoice.organizationName,
+      street: invoice.street || '',
+      city: invoice.city || '',
+      postalCode: invoice.postalCode || '',
+      country: invoice.country || '',
+      ico: invoice.ico || undefined,
+      dic: invoice.dic || undefined,
+      firstName: invoice.firstName,
+      lastName: invoice.lastName,
+      email: invoice.email,
+      tier: invoice.tier,
+      billing: invoice.billing,
+      numberOfVehicles: invoice.numberOfVehicles,
+      pricePerVehicle: invoice.pricePerVehicle,
+      totalPrice: invoice.totalPrice,
+      createdAt: invoice.createdAt.toISOString(),
+      paymentType: invoice.paymentType,
+      sendEmail,
+      locale: invoice.locale,
     },
+    { signal: AbortSignal.timeout(HONO_TIMEOUT_MS) },
   )
 
   if (!res.ok) {

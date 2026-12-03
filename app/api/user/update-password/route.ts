@@ -5,8 +5,7 @@ import { checkIPBan } from '@/lib/checkIPBan'
 import { rateLimit, rateLimitResponse, getClientIP } from '@/lib/rateLimit'
 import { verifyResetToken, hashToken, RESET_PURPOSE } from '@/lib/resetToken'
 import { prodLogger } from '@/lib/prodLogger'
-
-const HONO_API = process.env.NEXT_PUBLIC_HONO_API_URL
+import { postToHono } from '@/lib/honoClient'
 
 /**
  * Sets a new password. Requires a valid, unused, unexpired reset token that is
@@ -98,16 +97,12 @@ export async function POST(request: NextRequest) {
     // Confirmation email, server-side (fire-and-forget).
     const appUrl = process.env.NEXTAUTH_URL || 'https://www.pictusweb.sk'
     const loc = locale || 'sk'
-    fetch(`${HONO_API}/api/pictusweb/client/email-reset-password`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: user.firstName || 'Vážený zákazník',
-        email: user.email,
-        loginUrl: `${appUrl}/${loc}/auth/login`,
-        origin: 'PICTUSWEB.SK',
-        locale: loc,
-      }),
+    postToHono('email-reset-password', {
+      name: user.firstName || 'Vážený zákazník',
+      email: user.email,
+      loginUrl: `${appUrl}/${loc}/auth/login`,
+      origin: 'PICTUSWEB.SK',
+      locale: loc,
     }).catch((err) =>
       prodLogger.error('[AUTH] password-changed email failed', {
         userId: user.id,

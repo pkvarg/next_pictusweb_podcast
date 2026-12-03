@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { postToHono } from '@/lib/honoClient'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_RECIPIENTS = 200
@@ -50,11 +51,11 @@ export async function POST(request: NextRequest) {
     // unsubscribe URL is needed (these recipients never subscribed).
     const recipients = valid.map((email) => ({ email }))
 
-    const honoApi = process.env.NEXT_PUBLIC_HONO_API_URL
-    const res = await fetch(`${honoApi}/api/pictusweb/client/send-release-notes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ emails: recipients, subject, htmlContent, templateType: 'outreach' }),
+    const res = await postToHono('send-release-notes', {
+      emails: recipients,
+      subject,
+      htmlContent,
+      templateType: 'outreach',
     })
 
     if (!res.ok) {

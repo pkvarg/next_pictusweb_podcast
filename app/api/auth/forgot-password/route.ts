@@ -4,8 +4,7 @@ import { checkIPBan } from '@/lib/checkIPBan'
 import { rateLimit, rateLimitResponse, getClientIP } from '@/lib/rateLimit'
 import { createResetToken, hashToken, RESET_PURPOSE, RESET_EXPIRES_MINUTES } from '@/lib/resetToken'
 import { prodLogger } from '@/lib/prodLogger'
-
-const HONO_API = process.env.NEXT_PUBLIC_HONO_API_URL
+import { postToHono } from '@/lib/honoClient'
 
 /**
  * Password-reset request. Non-revealing: always returns the same generic
@@ -73,16 +72,12 @@ export async function POST(request: NextRequest) {
       const resetUrl = `${appUrl}/${loc}/auth/reset-password?token=${token}`
 
       try {
-        await fetch(`${HONO_API}/api/pictusweb/client/email-forgot-password`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: user.firstName || 'Vážený zákazník',
-            email: user.email,
-            resetUrl,
-            origin: 'PICTUSWEB.SK',
-            locale: loc,
-          }),
+        await postToHono('email-forgot-password', {
+          name: user.firstName || 'Vážený zákazník',
+          email: user.email,
+          resetUrl,
+          origin: 'PICTUSWEB.SK',
+          locale: loc,
         })
       } catch (err) {
         prodLogger.error('[AUTH] forgot-password email send failed', {

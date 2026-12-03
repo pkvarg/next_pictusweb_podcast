@@ -5,6 +5,7 @@ import { sameOriginOk } from '@/lib/sameOrigin'
 import { resolveCarCareSession } from '@/lib/carcare/apiAuth'
 import { resolveGarageRole, ensureOwnerMembership, createInvitation } from '@/lib/carcare/garage'
 import { assertUserCapacity, TierLimitError, limitMessage } from '@/lib/carcare/limits'
+import { postToHono } from '@/lib/honoClient'
 
 const ROLES: GarageRole[] = ['MEMBER', 'VIEWER']
 
@@ -26,16 +27,12 @@ async function sendInviteEmail(params: {
   if (!hono) return false
   const inviteUrl = `${params.origin}/${params.locale}/carcare/invite/${params.token}`
   try {
-    const res = await fetch(`${hono}/api/pictusweb/client/send-garage-invite`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        to: params.to,
-        inviteUrl,
-        role: params.role,
-        inviterName: params.inviterName,
-        locale: params.locale,
-      }),
+    const res = await postToHono('send-garage-invite', {
+      to: params.to,
+      inviteUrl,
+      role: params.role,
+      inviterName: params.inviterName,
+      locale: params.locale,
     })
     return res.ok
   } catch (error) {

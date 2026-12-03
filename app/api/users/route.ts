@@ -7,7 +7,7 @@ import { checkTierLimit, TierLimitError } from '@/lib/tier-limits'
 import { sameOriginOk } from '@/lib/sameOrigin'
 import { resolveUserApiAccess } from '@/lib/userApiAccess'
 import { randomUUID } from 'crypto'
-import axios from 'axios'
+import { postToHono } from '@/lib/honoClient'
 
 export async function GET(request: NextRequest) {
   const access = await resolveUserApiAccess()
@@ -217,34 +217,30 @@ export async function POST(request: NextRequest) {
       const activationUrl = `${appUrl}/${userLocale}/fleetsync/benefit-activate?token=${benefitActivationToken}`
 
       try {
-        await axios.post(
-          `${process.env.NEXT_PUBLIC_HONO_API_URL}/api/pictusweb/client/benefit-activation`,
-          {
-            userEmail: email,
-            userName: `${firstName} ${lastName}`,
-            parentOrgName: parentOrg.name,
-            activationUrl,
-            locale: userLocale,
-          },
-        )
+        const res = await postToHono('benefit-activation', {
+          userEmail: email,
+          userName: `${firstName} ${lastName}`,
+          parentOrgName: parentOrg.name,
+          activationUrl,
+          locale: userLocale,
+        })
+        if (!res.ok) throw new Error(`Email service responded ${res.status}`)
       } catch (emailError) {
         console.error('Failed to send benefit activation email:', emailError)
       }
 
       // Send info email to admin (non-blocking)
       try {
-        await axios.post(
-          `${process.env.NEXT_PUBLIC_HONO_API_URL}/api/pictusweb/client/benefit-notification`,
-          {
-            parentOrgName: parentOrg.name,
-            parentOrgId: parentOrg.id,
-            userEmail: email,
-            userName: `${firstName} ${lastName}`,
-            subOrgName: result.subOrg.name,
-            subOrgId: result.subOrg.id,
-            locale: userLocale,
-          },
-        )
+        const res = await postToHono('benefit-notification', {
+          parentOrgName: parentOrg.name,
+          parentOrgId: parentOrg.id,
+          userEmail: email,
+          userName: `${firstName} ${lastName}`,
+          subOrgName: result.subOrg.name,
+          subOrgId: result.subOrg.id,
+          locale: userLocale,
+        })
+        if (!res.ok) throw new Error(`Email service responded ${res.status}`)
       } catch (emailError) {
         console.error('Failed to send benefit admin notification:', emailError)
       }

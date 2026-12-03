@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/db/db'
 import crypto from 'crypto'
+import { postToHono } from '@/lib/honoClient'
 
 export async function POST(request: NextRequest) {
   try {
@@ -50,13 +51,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No valid recipients found' }, { status: 400 })
     }
 
-    const honoApi = process.env.NEXT_PUBLIC_HONO_API_URL
-
-    const res = await fetch(`${honoApi}/api/pictusweb/client/send-release-notes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ emails, subject, htmlContent }),
-    })
+    const res = await postToHono('send-release-notes', { emails, subject, htmlContent })
 
     if (!res.ok) {
       const error = await res.json().catch(() => ({ error: 'Send failed' }))

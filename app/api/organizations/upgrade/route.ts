@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/db/db'
 import { stripe, getStripePriceId } from '@/lib/stripe'
+import { postToHono } from '@/lib/honoClient'
 
 export async function POST(request: NextRequest) {
   try {
@@ -206,25 +207,20 @@ export async function POST(request: NextRequest) {
     })
 
     // Send upgrade email (fire-and-forget)
-    const honoApi = process.env.NEXT_PUBLIC_HONO_API_URL
     const appUrl = process.env.NEXTAUTH_URL || 'https://www.pictusweb.sk'
     const upgradeUser = await prisma.user.findFirst({
       where: { organizationId: org.id },
       select: { email: true, firstName: true },
     })
     if (upgradeUser?.email) {
-      fetch(`${honoApi}/api/pictusweb/client/send-upgrade-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: upgradeUser.email,
-          firstName: upgradeUser.firstName || '',
-          tierName: targetTierRecord.name,
-          billingInterval: currentInterval,
-          vehicleCount: newVehicles,
-          loginUrl: `${appUrl}/${locale}/client`,
-          locale,
-        }),
+      postToHono('send-upgrade-email', {
+        email: upgradeUser.email,
+        firstName: upgradeUser.firstName || '',
+        tierName: targetTierRecord.name,
+        billingInterval: currentInterval,
+        vehicleCount: newVehicles,
+        loginUrl: `${appUrl}/${locale}/client`,
+        locale,
       }).catch((err) => console.error('In-place upgrade email failed:', err))
     }
 

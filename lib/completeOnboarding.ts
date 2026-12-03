@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import prisma from '@/db/db'
 import { prodLogger } from '@/lib/prodLogger'
 import { createInvoiceOnce, deliverInvoiceEmailWithRetry } from '@/lib/generateInvoice'
+import { postToHono } from '@/lib/honoClient'
 
 export type OnboardingResult =
   | { status: 'created'; userId: string; organizationId: string; email: string }
@@ -206,22 +207,17 @@ function sendWelcomeEmail(
   tierName: string | undefined,
   locale: string | undefined,
 ) {
-  const honoApi = process.env.NEXT_PUBLIC_HONO_API_URL
   const appUrl = process.env.NEXTAUTH_URL || 'https://www.pictusweb.sk'
   const loc = locale || 'sk'
   const isSelfSignup = onboardedBy === pending.email
 
   if (isSelfSignup) {
-    fetch(`${honoApi}/api/pictusweb/client/send-free-welcome-email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: pending.email,
-        firstName: pending.firstName,
-        loginUrl: `${appUrl}/${loc}/client`,
-        tierName: tierName,
-        locale: loc,
-      }),
+    postToHono('send-free-welcome-email', {
+      email: pending.email,
+      firstName: pending.firstName,
+      loginUrl: `${appUrl}/${loc}/client`,
+      tierName: tierName,
+      locale: loc,
     }).catch((err) =>
       prodLogger.error('[ONBOARDING] welcome email failed', {
         email: pending.email,
@@ -229,19 +225,15 @@ function sendWelcomeEmail(
       }),
     )
   } else {
-    fetch(`${honoApi}/api/pictusweb/client/send-welcome-email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: pending.email,
-        firstName: pending.firstName,
-        agentName: onboardedBy,
-        agentEmail: onboardedBy,
-        loginUrl: `${appUrl}/${loc}/auth/login`,
-        gdprUrl: `${appUrl}/gdpr`,
-        termsUrl: `${appUrl}/obchodne-podmienky`,
-        locale: loc,
-      }),
+    postToHono('send-welcome-email', {
+      email: pending.email,
+      firstName: pending.firstName,
+      agentName: onboardedBy,
+      agentEmail: onboardedBy,
+      loginUrl: `${appUrl}/${loc}/auth/login`,
+      gdprUrl: `${appUrl}/gdpr`,
+      termsUrl: `${appUrl}/obchodne-podmienky`,
+      locale: loc,
     }).catch((err) =>
       prodLogger.error('[ONBOARDING] welcome email failed', {
         email: pending.email,

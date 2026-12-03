@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { sendPush } from './push'
 import { toE164 } from '@/lib/phone'
+import { postToHono } from '@/lib/honoClient'
 
 export type DeliveryContext = Prisma.NotificationDeliveryGetPayload<{
   include: {
@@ -54,18 +55,14 @@ export const honoChannels: Channels = {
     if (!HONO) throw new Error('NEXT_PUBLIC_HONO_API_URL not set')
     const to = d.recipient.email
     if (!to) throw new Error('recipient has no email')
-    const res = await fetch(`${HONO}/api/pictusweb/client/send-reminder`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        channel: 'email',
-        to,
-        stage: d.stage,
-        event: d.occurrence.recurringEvent.name,
-        locale: orgLocale(d),
-        link: appLink(d),
-        logo: appLogo(),
-      }),
+    const res = await postToHono('send-reminder', {
+      channel: 'email',
+      to,
+      stage: d.stage,
+      event: d.occurrence.recurringEvent.name,
+      locale: orgLocale(d),
+      link: appLink(d),
+      logo: appLogo(),
     })
     if (!res.ok) throw new Error(`email send failed: ${res.status}`)
   },
@@ -73,17 +70,13 @@ export const honoChannels: Channels = {
     if (!HONO) throw new Error('NEXT_PUBLIC_HONO_API_URL not set')
     const to = toE164(d.recipient.phoneNumber)
     if (!to) throw new Error('recipient has no phone number')
-    const res = await fetch(`${HONO}/api/pictusweb/client/send-reminder`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        channel: 'sms',
-        to,
-        stage: d.stage,
-        event: d.occurrence.recurringEvent.name,
-        locale: orgLocale(d),
-        link: appLink(d),
-      }),
+    const res = await postToHono('send-reminder', {
+      channel: 'sms',
+      to,
+      stage: d.stage,
+      event: d.occurrence.recurringEvent.name,
+      locale: orgLocale(d),
+      link: appLink(d),
     })
     if (!res.ok) throw new Error(`sms send failed: ${res.status}`)
   },

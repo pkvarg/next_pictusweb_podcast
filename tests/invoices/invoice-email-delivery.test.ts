@@ -56,7 +56,7 @@ const fetchMock = vi.fn()
 beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal('fetch', fetchMock)
-  vi.stubEnv('PICTUSWEB_INVOICE_SECRET', 'test-secret')
+  vi.stubEnv('PICTUSWEB_API_SECRET', 'test-secret')
   vi.stubEnv('NEXT_PUBLIC_HONO_API_URL', 'http://hono.test')
   vi.spyOn(console, 'error').mockImplementation(() => {})
   db.invoice.update.mockResolvedValue(invoice)
@@ -77,7 +77,7 @@ describe('deliverInvoiceEmail', () => {
     expect(result).toEqual({ ok: true })
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe('http://hono.test/api/pictusweb/client/fleetsync-invoice')
-    expect(init.headers['x-invoice-secret']).toBe('test-secret')
+    expect(init.headers['x-pictusweb-secret']).toBe('test-secret')
     const payload = JSON.parse(init.body)
     expect(payload.sendEmail).toBe(true)
     expect(payload.locale).toBe('hu')
@@ -114,7 +114,7 @@ describe('deliverInvoiceEmail', () => {
   })
 
   it('fails without calling the invoice service when the secret is not configured', async () => {
-    vi.stubEnv('PICTUSWEB_INVOICE_SECRET', '')
+    vi.stubEnv('PICTUSWEB_API_SECRET', '')
 
     const result = await deliverInvoiceEmail('inv1')
 

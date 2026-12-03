@@ -5,6 +5,7 @@ import Stripe from 'stripe'
 import { generateAndSendInvoice } from '@/lib/generateInvoice'
 import { completePaidOnboarding } from '@/lib/completeOnboarding'
 import { prodLogger } from '@/lib/prodLogger'
+import { postToHono } from '@/lib/honoClient'
 
 export async function POST(request: NextRequest) {
   const body = await request.text()
@@ -68,7 +69,6 @@ export async function POST(request: NextRequest) {
             console.log('Successfully upgraded org:', upgradeOrgId, 'to tier:', targetTier.name)
 
             // Send upgrade confirmation email and generate invoice
-            const honoApi = process.env.NEXT_PUBLIC_HONO_API_URL
             const appUrl = process.env.NEXTAUTH_URL || 'https://www.pictusweb.sk'
             const locale = session.metadata?.locale || 'sk'
             const upgradeOrg = await prisma.organization.findUnique({ where: { id: upgradeOrgId } })
@@ -104,18 +104,14 @@ export async function POST(request: NextRequest) {
 
               // Send upgrade email after 5s delay to avoid SMTP connection contention
               setTimeout(() => {
-                fetch(`${honoApi}/api/pictusweb/client/send-upgrade-email`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    email: upgradeUser.email,
-                    firstName: upgradeUser.firstName || '',
-                    tierName: targetTier.name,
-                    billingInterval,
-                    vehicleCount: purchasedVehicles,
-                    loginUrl: `${appUrl}/${locale}/client`,
-                    locale,
-                  }),
+                postToHono('send-upgrade-email', {
+                  email: upgradeUser.email,
+                  firstName: upgradeUser.firstName || '',
+                  tierName: targetTier.name,
+                  billingInterval,
+                  vehicleCount: purchasedVehicles,
+                  loginUrl: `${appUrl}/${locale}/client`,
+                  locale,
                 }).catch((err) => console.error('Upgrade email failed:', err))
               }, 5000)
             }
@@ -152,7 +148,6 @@ export async function POST(request: NextRequest) {
           console.log('Successfully activated subscription for org:', activateOrgId)
 
           // Send activation confirmation email (fire-and-forget)
-          const activateHonoApi = process.env.NEXT_PUBLIC_HONO_API_URL
           const activateAppUrl = process.env.NEXTAUTH_URL || 'https://www.pictusweb.sk'
           const activateLocale = session.metadata?.locale || 'sk'
           const activateOrg = await prisma.organization.findUnique({
@@ -167,18 +162,14 @@ export async function POST(request: NextRequest) {
             const activateVehicleCount = activateVehicles || activateOrg?.purchasedVehicles || 1
 
             // Send activation email (fire-and-forget)
-            fetch(`${activateHonoApi}/api/pictusweb/client/send-activation-email`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email: activateUser.email,
-                firstName: activateUser.firstName || '',
-                tierName: activateOrg?.tierRelation?.name || 'BUSINESS',
-                billingInterval,
-                vehicleCount: activateVehicleCount,
-                loginUrl: `${activateAppUrl}/${activateLocale}/client`,
-                locale: activateLocale,
-              }),
+            postToHono('send-activation-email', {
+              email: activateUser.email,
+              firstName: activateUser.firstName || '',
+              tierName: activateOrg?.tierRelation?.name || 'BUSINESS',
+              billingInterval,
+              vehicleCount: activateVehicleCount,
+              loginUrl: `${activateAppUrl}/${activateLocale}/client`,
+              locale: activateLocale,
             }).catch((err) => console.error('Activation email failed:', err))
 
             // Generate invoice (fire-and-forget)

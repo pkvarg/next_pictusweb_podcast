@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 import prisma from '@/db/db'
-
-const HONO_API = process.env.NEXT_PUBLIC_HONO_API_URL
+import { postToHono } from '@/lib/honoClient'
 
 /**
  * Sends the logged-in client a "your reminder was created" confirmation email,
@@ -43,10 +42,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}))
     const locale = typeof body?.locale === 'string' ? body.locale : 'sk'
 
-    await fetch(`${HONO_API}/api/pictusweb/client/send-notification-created-email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: user.email, firstName: user.firstName || '', locale }),
+    await postToHono('send-notification-created-email', {
+      email: user.email,
+      firstName: user.firstName || '',
+      locale,
     }).catch(() => {})
 
     return NextResponse.json({ sent: true })

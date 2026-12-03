@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/db/db'
-
-const HONO_API = process.env.NEXT_PUBLIC_HONO_API_URL
+import { postToHono } from '@/lib/honoClient'
 
 const DATE_LOCALES: Record<string, string> = {
   sk: 'sk-SK',
@@ -76,19 +75,15 @@ export async function GET(request: NextRequest) {
 
       const locale = DATE_LOCALES[org.notificationLocale] ? org.notificationLocale : 'sk'
       const endDateStr = org.freeTrialEndDate.toLocaleDateString(DATE_LOCALES[locale])
-      const ok = await fetch(`${HONO_API}/api/pictusweb/client/send-trial-expiry-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: user.email,
-          firstName: user.firstName || '',
-          tierName: org.tierRelation?.name || 'BASIC',
-          endDate: endDateStr,
-          daysLeft,
-          loginUrl: `${appUrl}/${locale}/client`,
-          locale,
-          manuallyPaid: org.manuallyPaid,
-        }),
+      const ok = await postToHono('send-trial-expiry-email', {
+        email: user.email,
+        firstName: user.firstName || '',
+        tierName: org.tierRelation?.name || 'BASIC',
+        endDate: endDateStr,
+        daysLeft,
+        loginUrl: `${appUrl}/${locale}/client`,
+        locale,
+        manuallyPaid: org.manuallyPaid,
       })
         .then((r) => r.ok)
         .catch(() => false)

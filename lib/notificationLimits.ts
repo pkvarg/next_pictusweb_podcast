@@ -1,4 +1,5 @@
 import prisma from '@/db/db'
+import { postToHono } from '@/lib/honoClient'
 
 interface NotificationCheckResult {
   allowed: boolean
@@ -73,12 +74,7 @@ async function sendLimitReachedEmail(params: {
   locale?: string
 }) {
   try {
-    const honoApiUrl = `${process.env.NEXT_PUBLIC_HONO_API_URL}/api/pictusweb/client/notification-limit`
-    await fetch(honoApiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(params),
-    })
+    await postToHono('notification-limit', params)
     console.log(
       `[NOTIFICATION-LIMIT] Limit reached email sent for org "${params.organizationName}"`,
     )

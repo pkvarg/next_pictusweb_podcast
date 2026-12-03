@@ -3,6 +3,7 @@ import { toE164 } from '@/lib/phone'
 import prisma from '@/db/db'
 import bcrypt from 'bcryptjs'
 import { rateLimit, rateLimitResponse, getClientIP } from '@/lib/rateLimit'
+import { postToHono } from '@/lib/honoClient'
 
 export async function POST(request: NextRequest) {
   try {
@@ -114,15 +115,11 @@ export async function POST(request: NextRequest) {
 
     // Send FREE welcome email (fire-and-forget)
     const origin = request.headers.get('origin') || 'https://www.pictusweb.sk'
-    fetch(`${process.env.NEXT_PUBLIC_HONO_API_URL}/api/pictusweb/client/send-free-welcome-email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: result.user.email,
-        firstName: result.user.firstName,
-        loginUrl: `${origin}/${locale}/auth/login`,
-        locale,
-      }),
+    postToHono('send-free-welcome-email', {
+      email: result.user.email,
+      firstName: result.user.firstName,
+      loginUrl: `${origin}/${locale}/auth/login`,
+      locale,
     }).catch((err) => console.error('Free welcome email failed:', err))
 
     return NextResponse.json(

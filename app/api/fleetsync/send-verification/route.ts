@@ -3,10 +3,10 @@ import prisma from '@/db/db'
 import { createHash, randomUUID } from 'crypto'
 import { createHmac } from 'crypto'
 import { rateLimit, rateLimitResponse, getClientIP } from '@/lib/rateLimit'
+import { postToHono } from '@/lib/honoClient'
 
 const OTP_SALT = process.env.OTP_SALT!
 const SESSION_SECRET = process.env.VERIFICATION_SESSION_SECRET!
-const HONO_API = process.env.NEXT_PUBLIC_HONO_API_URL!
 const EXPIRES_MINUTES = 10
 
 function generateOTP(): string {
@@ -105,29 +105,21 @@ export async function POST(request: NextRequest) {
     })
 
     // Send email OTP via hono_bun
-    await fetch(`${HONO_API}/api/pictusweb/client/send-otp-email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email,
-        firstName: firstName || 'Zákazník',
-        code: emailCode,
-        purpose: 'email',
-        locale: locale || 'sk',
-      }),
+    await postToHono('send-otp-email', {
+      email,
+      firstName: firstName || 'Zákazník',
+      code: emailCode,
+      purpose: 'email',
+      locale: locale || 'sk',
     })
 
     // Send SMS OTP via hono_bun (only when a phone number is provided)
     if (phoneNumber && phoneCode) {
-      await fetch(`${HONO_API}/api/pictusweb/client/send-otp-sms`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: phoneNumber,
-          code: phoneCode,
-          purpose: 'verify',
-          locale: locale || 'sk',
-        }),
+      await postToHono('send-otp-sms', {
+        phone: phoneNumber,
+        code: phoneCode,
+        purpose: 'verify',
+        locale: locale || 'sk',
       })
     }
 

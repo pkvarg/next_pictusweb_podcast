@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/db/db'
 import { createHash, createHmac } from 'crypto'
 import { rateLimit, rateLimitResponse, getClientIP } from '@/lib/rateLimit'
+import { postToHono } from '@/lib/honoClient'
 
 const OTP_SALT = process.env.OTP_SALT!
 const SESSION_SECRET = process.env.VERIFICATION_SESSION_SECRET!
-const HONO_API = process.env.NEXT_PUBLIC_HONO_API_URL!
 const EXPIRES_MINUTES = 10
 
 function generateOTP(): string {
@@ -89,18 +89,14 @@ export async function POST(request: NextRequest) {
     })
 
     // Send via hono_bun
-    await fetch(`${HONO_API}/api/pictusweb/client/send-otp-email`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email,
-        firstName: user.firstName || 'Zákazník',
-        code,
-        purpose: '2fa',
-        locale: locale || 'sk',
-        ipAddress: ipAddress || 'neznáma',
-        userAgent: userAgent || 'neznámy',
-      }),
+    await postToHono('send-otp-email', {
+      email,
+      firstName: user.firstName || 'Zákazník',
+      code,
+      purpose: '2fa',
+      locale: locale || 'sk',
+      ipAddress: ipAddress || 'neznáma',
+      userAgent: userAgent || 'neznámy',
     })
 
     return NextResponse.json({ success: true, verificationToken: token, expiresIn: EXPIRES_MINUTES * 60 })
