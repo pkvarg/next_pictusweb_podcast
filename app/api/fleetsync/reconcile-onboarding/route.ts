@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
 
     const result = await completePaidOnboarding({
       pendingId,
+      checkoutSessionId: session.id,
       stripeCustomerId: session.customer as string,
       stripeSubscriptionId: session.subscription as string,
       parentOrganizationId: session.metadata?.parentOrganizationId || null,

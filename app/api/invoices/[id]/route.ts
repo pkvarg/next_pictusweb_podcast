@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/db/db'
+import { isAdminSession } from '@/lib/adminGuard'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  if (!sameOriginOk(request) || !(await isAdminSession())) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
   try {
     const { id } = await params
     const body = await request.json().catch(() => ({}))

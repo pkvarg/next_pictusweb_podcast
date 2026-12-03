@@ -22,6 +22,9 @@ interface Invoice {
   pricePerVehicle: number
   totalPrice: number
   createdAt: string
+  emailSentAt: string | null
+  emailAttempts: number
+  emailLastError: string | null
 }
 
 interface Organization {
@@ -156,6 +159,7 @@ export default function InvoiceManager() {
         const data = await response.json().catch(() => ({ error: 'Failed to send' }))
         alert(data.error || 'Failed to send invoice')
       }
+      await fetchInvoices()
     } catch (error) {
       console.error('Failed to send invoice:', error)
       alert('Error sending invoice')
@@ -274,6 +278,7 @@ export default function InvoiceManager() {
       } else {
         const data = await response.json().catch(() => ({ error: 'Failed to create invoice' }))
         setCreateError(data.error || 'Failed to create invoice')
+        if (data.invoiceId) await fetchInvoices()
       }
     } catch (error) {
       console.error('Failed to create invoice:', error)
@@ -291,6 +296,27 @@ export default function InvoiceManager() {
       hour: '2-digit',
       minute: '2-digit',
     })
+  }
+
+  const renderEmailStatus = (invoice: Invoice) => {
+    if (invoice.emailSentAt) {
+      return (
+        <span className="text-green-400" title={`Sent ${formatDate(invoice.emailSentAt)}`}>
+          Sent
+        </span>
+      )
+    }
+    if (invoice.emailAttempts > 0) {
+      return (
+        <span
+          className="text-red-400 font-medium"
+          title={invoice.emailLastError || 'Sending in progress or interrupted'}
+        >
+          Not sent ({invoice.emailAttempts}×)
+        </span>
+      )
+    }
+    return <span className="text-gray-500">—</span>
   }
 
   const formatPrice = (price: number) => {
@@ -354,6 +380,7 @@ export default function InvoiceManager() {
                   <span className="capitalize">{invoice.billing}</span>
                   <span>{invoice.numberOfVehicles} vehicles</span>
                   <span>{formatDate(invoice.createdAt)}</span>
+                  <span>Email: {renderEmailStatus(invoice)}</span>
                 </div>
                 {/* Action buttons */}
                 <div className="flex gap-2">
@@ -399,6 +426,7 @@ export default function InvoiceManager() {
                   <th className="pb-3 text-sm font-medium text-gray-400">Vehicles</th>
                   <th className="pb-3 text-sm font-medium text-gray-400">Total</th>
                   <th className="pb-3 text-sm font-medium text-gray-400">Date</th>
+                  <th className="pb-3 text-sm font-medium text-gray-400">Email status</th>
                   <th className="pb-3 text-sm font-medium text-gray-400">Actions</th>
                 </tr>
               </thead>
@@ -415,6 +443,7 @@ export default function InvoiceManager() {
                       {formatPrice(invoice.totalPrice)}
                     </td>
                     <td className="py-3 text-sm text-gray-300">{formatDate(invoice.createdAt)}</td>
+                    <td className="py-3 text-sm">{renderEmailStatus(invoice)}</td>
                     <td className="py-3">
                       <div className="flex items-center gap-2">
                         <button

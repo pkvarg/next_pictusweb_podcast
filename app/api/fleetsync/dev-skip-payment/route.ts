@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { toE164 } from '@/lib/phone'
 import prisma from '@/db/db'
 import bcrypt from 'bcryptjs'
+import { randomUUID } from 'crypto'
+import { createInvoiceOnce, deliverInvoiceEmailWithRetry } from '@/lib/generateInvoice'
 
 export async function POST(request: NextRequest) {
   if (process.env.NEXT_PUBLIC_SKIP_VERIFICATION !== 'true') {
@@ -102,9 +104,40 @@ export async function POST(request: NextRequest) {
       return { organization, user }
     })
 
+    const sessionId = `dev-skip-${randomUUID()}`
+    const billingInterval = billing || 'monthly'
+    const pricePerVehicle =
+      billingInterval === 'yearly'
+        ? Number(tierRecord.pricePerVehicleYearly ?? tierRecord.pricePerVehicle ?? 0)
+        : Number(tierRecord.pricePerVehicle ?? 0)
+
+    const { invoice } = await createInvoiceOnce({
+      organizationName,
+      street,
+      city,
+      postalCode,
+      country,
+      ico,
+      dic,
+      firstName,
+      lastName,
+      email,
+      tier: tierRecord.name,
+      billing: billingInterval,
+      numberOfVehicles: vehicles,
+      pricePerVehicle,
+      totalPrice: pricePerVehicle * vehicles,
+      locale: typeof body.locale === 'string' ? body.locale : undefined,
+      sourceRef: sessionId,
+    })
+    deliverInvoiceEmailWithRetry(invoice.id).catch((err) =>
+      console.error('[INVOICE_EMAIL_FAILED] dev skip invoice email crashed', err),
+    )
+
     return NextResponse.json(
       {
         success: true,
+        sessionId,
         organization: { id: result.organization.id, name: result.organization.name },
         user: result.user,
       },

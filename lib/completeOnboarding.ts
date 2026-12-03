@@ -1,5 +1,7 @@
+import { Prisma } from '@prisma/client'
 import prisma from '@/db/db'
 import { prodLogger } from '@/lib/prodLogger'
+import { createInvoiceOnce, deliverInvoiceEmailWithRetry } from '@/lib/generateInvoice'
 
 export type OnboardingResult =
   | { status: 'created'; userId: string; organizationId: string; email: string }
@@ -9,6 +11,7 @@ export type OnboardingResult =
 
 interface CompleteOnboardingParams {
   pendingId: string
+  checkoutSessionId: string
   stripeCustomerId: string | null
   stripeSubscriptionId: string | null
   parentOrganizationId?: string | null
@@ -126,6 +129,16 @@ export async function completePaidOnboarding(
 
     sendWelcomeEmail(pending, onboardedBy, tier?.name, params.locale)
 
+    const invoiceId = await createOnboardingInvoice(pending, params)
+    if (invoiceId) {
+      deliverInvoiceEmailWithRetry(invoiceId).catch((err) =>
+        prodLogger.error('[INVOICE_EMAIL_FAILED] onboarding invoice email crashed', {
+          invoiceId,
+          error: String(err),
+        }),
+      )
+    }
+
     return { status: 'created', userId, organizationId, email: pending.email }
   } catch (error) {
     prodLogger.error(
@@ -138,6 +151,52 @@ export async function completePaidOnboarding(
       },
     )
     return { status: 'error', error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+async function createOnboardingInvoice(
+  pending: Prisma.PendingOnboardingGetPayload<{ include: { tier: true } }>,
+  params: CompleteOnboardingParams,
+): Promise<string | null> {
+  try {
+    const tier = pending.tier
+    const pricePerVehicle =
+      pending.billingInterval === 'yearly'
+        ? Number(tier.pricePerVehicleYearly ?? tier.pricePerVehicle ?? 0)
+        : Number(tier.pricePerVehicle ?? 0)
+
+    const { invoice, created } = await createInvoiceOnce({
+      organizationName: pending.organizationName,
+      street: pending.street,
+      city: pending.city,
+      postalCode: pending.postalCode,
+      country: pending.country,
+      ico: pending.ico,
+      dic: pending.dic,
+      firstName: pending.firstName,
+      lastName: pending.lastName,
+      email: pending.email,
+      tier: tier.name,
+      billing: pending.billingInterval,
+      numberOfVehicles: pending.purchasedVehicles,
+      pricePerVehicle,
+      totalPrice: pricePerVehicle * pending.purchasedVehicles,
+      locale: params.locale,
+      sourceRef: params.checkoutSessionId,
+    })
+
+    return created ? invoice.id : null
+  } catch (error) {
+    prodLogger.error(
+      '[INVOICE_CREATE_FAILED] paid onboarding finished but its invoice was not created',
+      {
+        checkoutSessionId: params.checkoutSessionId,
+        email: pending.email,
+        source: params.source,
+        error: error instanceof Error ? error.message : String(error),
+      },
+    )
+    return null
   }
 }
 

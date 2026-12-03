@@ -16,12 +16,34 @@ function SuccessContent() {
   const [invoiceError, setInvoiceError] = useState('')
   const [invoiceSent, setInvoiceSent] = useState(false)
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null)
-  const invoiceGenerated = useRef(false)
   const [accountIssue, setAccountIssue] = useState(false)
   const accountReconciled = useRef(false)
 
+  const fetchInvoicePdf = async (attempts: number): Promise<string | null> => {
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      const res = await fetch('/api/fleetsync/generate-invoice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId }),
+      })
+
+      if (res.ok) {
+        const url = URL.createObjectURL(await res.blob())
+        setPdfBlobUrl(url)
+        setInvoiceSent(true)
+        return url
+      }
+
+      if (res.status !== 404 || attempt === attempts) return null
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+    }
+    return null
+  }
+
   // Fallback account creation: if the Stripe webhook was delayed or failed,
   // ensure the paid account is created so the customer can actually log in.
+  // The invoice is created on the server together with the account, so it is
+  // fetched only after this has settled.
   useEffect(() => {
     if (isFree || !sessionId || accountReconciled.current) return
     accountReconciled.current = true
@@ -36,86 +58,35 @@ function SuccessContent() {
         if (!res.ok || data.status === 'error') setAccountIssue(true)
       })
       .catch(() => setAccountIssue(true))
+      .finally(() => {
+        fetchInvoicePdf(5).catch(() => {})
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFree, sessionId])
 
-  useEffect(() => {
-    if (isFree || !sessionId || invoiceGenerated.current) return
-    invoiceGenerated.current = true
-
-    const generateInvoice = async () => {
-      try {
-        const stored = sessionStorage.getItem('fleetsync-invoice-data')
-        if (!stored) return
-
-        const invoiceData = JSON.parse(stored)
-        const locale = window.location.pathname.split('/')[1] || 'en'
-
-        const res = await fetch('/api/fleetsync/generate-invoice', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...invoiceData, locale }),
-        })
-
-        if (!res.ok) return
-
-        const blob = await res.blob()
-        const url = URL.createObjectURL(blob)
-        setPdfBlobUrl(url)
-        setInvoiceSent(true)
-      } catch {
-        // Silent fail — user can still retry via download button
-      }
-    }
-
-    generateInvoice()
-  }, [isFree, sessionId])
+  const downloadPdf = (url: string) => {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'fleetsync-faktura.pdf'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+  }
 
   const handleDownloadInvoice = async () => {
     if (pdfBlobUrl) {
-      const a = document.createElement('a')
-      a.href = pdfBlobUrl
-      a.download = 'fleetsync-faktura.pdf'
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
+      downloadPdf(pdfBlobUrl)
       return
     }
 
-    // Fallback: regenerate if blob was lost
     setInvoiceError('')
     try {
-      const stored = sessionStorage.getItem('fleetsync-invoice-data')
-      if (!stored) {
+      const url = await fetchInvoicePdf(1)
+      if (!url) {
         setInvoiceError(t('invoiceError'))
         return
       }
-
-      const invoiceData = JSON.parse(stored)
-      const locale = window.location.pathname.split('/')[1] || 'en'
-
-      const res = await fetch('/api/fleetsync/generate-invoice', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...invoiceData, locale }),
-      })
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        setInvoiceError(data.error || t('invoiceError'))
-        return
-      }
-
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      setPdfBlobUrl(url)
-
-      const a = document.createElement('a')
-      a.href = url
-      a.download = 'fleetsync-faktura.pdf'
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      setInvoiceSent(true)
+      downloadPdf(url)
     } catch {
       setInvoiceError(t('invoiceError'))
     }

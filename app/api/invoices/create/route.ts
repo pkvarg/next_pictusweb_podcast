@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import prisma from '@/db/db'
-import { generateInvoiceNumber } from '@/lib/generateInvoice'
+import { isAdminSession } from '@/lib/adminGuard'
+import { sameOriginOk } from '@/lib/sameOrigin'
+import { createInvoice, deliverInvoiceEmail } from '@/lib/generateInvoice'
 
 export async function POST(request: NextRequest) {
+  if (!sameOriginOk(request) || !(await isAdminSession())) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
   try {
     const body = await request.json()
     const {
@@ -16,62 +21,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    const invoiceNumber = await generateInvoiceNumber()
-
-    const invoice = await prisma.invoice.create({
-      data: {
-        invoiceNumber,
-        organizationName,
-        street: street || null,
-        city: city || null,
-        postalCode: postalCode || null,
-        country: country || null,
-        ico: ico || null,
-        dic: dic || null,
-        firstName: firstName || '',
-        lastName: lastName || '',
-        email,
-        tier,
-        billing,
-        numberOfVehicles,
-        pricePerVehicle,
-        totalPrice,
-        paymentType,
-      },
+    const invoice = await createInvoice({
+      organizationName, street, city, postalCode, country,
+      ico, dic, firstName, lastName, email,
+      tier, billing, numberOfVehicles, pricePerVehicle, totalPrice,
+      paymentType, locale,
     })
 
-    const honoApi = process.env.NEXT_PUBLIC_HONO_API_URL
-
-    const res = await fetch(`${honoApi}/api/pictusweb/client/fleetsync-invoice`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        invoiceNumber: invoice.invoiceNumber,
-        organizationName: invoice.organizationName,
-        street: invoice.street || '',
-        city: invoice.city || '',
-        postalCode: invoice.postalCode || '',
-        country: invoice.country || '',
-        ico: invoice.ico || undefined,
-        dic: invoice.dic || undefined,
-        firstName: invoice.firstName,
-        lastName: invoice.lastName,
-        email: invoice.email,
-        tier: invoice.tier,
-        billing: invoice.billing,
-        numberOfVehicles: invoice.numberOfVehicles,
-        pricePerVehicle: invoice.pricePerVehicle,
-        totalPrice: invoice.totalPrice,
-        createdAt: invoice.createdAt.toISOString(),
-        paymentType: invoice.paymentType,
-        sendEmail,
-        locale,
-      }),
-    })
-
-    if (!res.ok) {
-      const error = await res.json().catch(() => ({ error: 'Invoice generation failed' }))
-      return NextResponse.json(error, { status: res.status })
+    if (sendEmail) {
+      const result = await deliverInvoiceEmail(invoice.id)
+      if (!result.ok) {
+        return NextResponse.json(
+          {
+            error: `Invoice ${invoice.invoiceNumber} was created, but the email was not sent: ${result.error}`,
+            invoiceNumber: invoice.invoiceNumber,
+            invoiceId: invoice.id,
+          },
+          { status: 502 },
+        )
+      }
     }
 
     return NextResponse.json({

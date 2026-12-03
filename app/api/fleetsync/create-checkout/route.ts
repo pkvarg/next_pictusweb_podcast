@@ -116,6 +116,7 @@ export async function POST(request: NextRequest) {
       ],
       metadata: {
         pendingOnboardingId: pending.id,
+        locale: ['en', 'sk', 'hu', 'de'].includes(body.locale) ? body.locale : 'sk',
       },
       subscription_data: {
         metadata: {

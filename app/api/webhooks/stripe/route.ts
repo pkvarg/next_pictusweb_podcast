@@ -99,6 +99,7 @@ export async function POST(request: NextRequest) {
                 pricePerVehicle: upgradePricePerVehicle,
                 totalPrice: upgradePricePerVehicle * purchasedVehicles,
                 locale,
+                sourceRef: session.id,
               }).catch((err) => console.error('Upgrade invoice generation failed:', err))
 
               // Send upgrade email after 5s delay to avoid SMTP connection contention
@@ -203,6 +204,7 @@ export async function POST(request: NextRequest) {
               pricePerVehicle: activatePricePerVehicle,
               totalPrice: activatePricePerVehicle * activateVehicleCount,
               locale: activateLocale,
+              sourceRef: session.id,
             }).catch((err) => console.error('Activation invoice generation failed:', err))
           }
 
@@ -226,6 +228,7 @@ export async function POST(request: NextRequest) {
 
         const result = await completePaidOnboarding({
           pendingId,
+          checkoutSessionId: session.id,
           stripeCustomerId: session.customer as string,
           stripeSubscriptionId: session.subscription as string,
           parentOrganizationId: session.metadata?.parentOrganizationId || null,
@@ -347,6 +350,7 @@ export async function POST(request: NextRequest) {
             numberOfVehicles: invVehicleCount,
             pricePerVehicle: invPricePerVehicle,
             totalPrice: invPricePerVehicle * invVehicleCount,
+            sourceRef: invoice.id,
           }).catch((err) => console.error('Recurring invoice generation failed:', err))
 
           // Reset notification counter on renewal

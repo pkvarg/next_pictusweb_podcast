@@ -459,6 +459,7 @@ function GetStartedContent() {
           tier,
           billing,
           numberOfVehicles: form.numberOfVehicles,
+          locale: window.location.pathname.split('/')[1],
         }),
       })
       const data = await res.json()
@@ -466,29 +467,8 @@ function GetStartedContent() {
         setError(data.error || 'Dev skip payment failed')
         return
       }
-      sessionStorage.setItem(
-        'fleetsync-invoice-data',
-        JSON.stringify({
-          organizationName: form.organizationName,
-          street: form.street,
-          city: form.city,
-          postalCode: form.postalCode,
-          country: form.country,
-          ico: form.ico,
-          dic: form.dic,
-          firstName: form.firstName,
-          lastName: form.lastName,
-          email: form.email,
-          tier,
-          billing,
-          numberOfVehicles: form.numberOfVehicles,
-          pricePerVehicle:
-            billing === 'yearly' ? (pricePerVehicleYearly ?? pricePerVehicle) : pricePerVehicle,
-          totalPrice,
-        }),
-      )
       const locale = window.location.pathname.split('/')[1]
-      window.location.href = `/${locale}/fleetsync/get-started/success?tier=${tier}&session_id=dev-skip`
+      window.location.href = `/${locale}/fleetsync/get-started/success?tier=${tier}&session_id=${encodeURIComponent(data.sessionId)}`
     } catch {
       setError('Dev skip payment failed')
     } finally {
@@ -556,6 +536,7 @@ function GetStartedContent() {
             email: form.email,
             password: form.password,
             phoneNumber: fullPhoneNumber,
+            locale: window.location.pathname.split('/')[1],
           }),
         })
         const data = await res.json()
@@ -567,27 +548,6 @@ function GetStartedContent() {
               step: currentStep,
               verificationSent,
               billing,
-            }),
-          )
-          sessionStorage.setItem(
-            'fleetsync-invoice-data',
-            JSON.stringify({
-              organizationName: form.organizationName,
-              street: form.street,
-              city: form.city,
-              postalCode: form.postalCode,
-              country: form.country,
-              ico: form.ico,
-              dic: form.dic,
-              firstName: form.firstName,
-              lastName: form.lastName,
-              email: form.email,
-              tier,
-              billing,
-              numberOfVehicles: form.numberOfVehicles,
-              pricePerVehicle:
-                billing === 'yearly' ? (pricePerVehicleYearly ?? pricePerVehicle) : pricePerVehicle,
-              totalPrice,
             }),
           )
           window.location.href = data.checkoutUrl
