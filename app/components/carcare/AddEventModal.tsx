@@ -57,6 +57,9 @@ export default function AddEventModal({
   const [category, setCategory] = useState('service')
   const [recurrenceType, setRecurrenceType] = useState('ONE_TIME')
   const [intervalMonths, setIntervalMonths] = useState('')
+  const [intervalKm, setIntervalKm] = useState('')
+  const [seasonalMonth, setSeasonalMonth] = useState('')
+  const [seasonalDay, setSeasonalDay] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -81,6 +84,16 @@ export default function AddEventModal({
     : null
   const isShortLead = daysUntilDue !== null && daysUntilDue < maxLeadDays
 
+  // Which recurrence inputs this type needs (mirrors the event edit screen). Without them the
+  // scheduler and recurrence engine have nothing to compute from, so the event never recurs.
+  const needsMonths = ['FIXED_INTERVAL', 'AFTER_COMPLETION', 'DATE_OR_MILEAGE'].includes(
+    recurrenceType,
+  )
+  const needsKm = ['MILEAGE', 'DATE_OR_MILEAGE'].includes(recurrenceType)
+  const needsSeasonal = recurrenceType === 'SEASONAL'
+  // MILEAGE recurs on the odometer, not a date; every other type needs a due date for reminders.
+  const needsDueDate = recurrenceType !== 'MILEAGE'
+
   const submit = async () => {
     if (!vehicleId) {
       setError(t('addEvent.vehicleRequired'))
@@ -88,6 +101,30 @@ export default function AddEventModal({
     }
     if (!name.trim() || !category) {
       setError(t('addEvent.nameRequired'))
+      return
+    }
+    if (needsDueDate && !dueDate) {
+      setError(t('ev.dueDateRequired'))
+      return
+    }
+    if (needsMonths && !(Number(intervalMonths) >= 1)) {
+      setError(t('ev.intervalMonthsRequired'))
+      return
+    }
+    if (needsKm && !(Number(intervalKm) >= 1)) {
+      setError(t('ev.intervalKmRequired'))
+      return
+    }
+    if (
+      needsSeasonal &&
+      !(
+        Number(seasonalMonth) >= 1 &&
+        Number(seasonalMonth) <= 12 &&
+        Number(seasonalDay) >= 1 &&
+        Number(seasonalDay) <= 31
+      )
+    ) {
+      setError(t('ev.seasonalRequired'))
       return
     }
     // Heads-up: the due date is sooner than the earliest reminder's lead, so reminders
@@ -109,8 +146,10 @@ export default function AddEventModal({
           kind: 'RECOMMENDED',
           actionType: 'CUSTOM',
           recurrenceType,
-          intervalMonths:
-            recurrenceType === 'FIXED_INTERVAL' && intervalMonths ? Number(intervalMonths) : null,
+          intervalMonths: needsMonths && intervalMonths ? Number(intervalMonths) : null,
+          intervalKm: needsKm && intervalKm ? Number(intervalKm) : null,
+          seasonalMonth: needsSeasonal && seasonalMonth ? Number(seasonalMonth) : null,
+          seasonalDay: needsSeasonal && seasonalDay ? Number(seasonalDay) : null,
           dueDate: dueDate ? new Date(dueDate).toISOString() : null,
         }),
       })
@@ -236,7 +275,7 @@ export default function AddEventModal({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              {recurrenceType === 'FIXED_INTERVAL' && (
+              {needsMonths && (
                 <div>
                   <label className={labelCls}>{t('ev.fieldIntervalMonths')}</label>
                   <input
@@ -248,18 +287,58 @@ export default function AddEventModal({
                   />
                 </div>
               )}
-              <div>
-                <label className={labelCls}>{t('addEvent.dueDate')}</label>
-                <input
-                  type="date"
-                  className={input}
-                  value={dueDate}
-                  onChange={(e) => {
-                    setDueDate(e.target.value)
-                    setAckShort(false)
-                  }}
-                />
-              </div>
+              {needsKm && (
+                <div>
+                  <label className={labelCls}>{t('ev.fieldIntervalKm')}</label>
+                  <input
+                    type="number"
+                    min={1}
+                    className={input}
+                    value={intervalKm}
+                    onChange={(e) => setIntervalKm(e.target.value.replace(/[^0-9]/g, ''))}
+                  />
+                </div>
+              )}
+              {needsSeasonal && (
+                <>
+                  <div>
+                    <label className={labelCls}>{t('ev.fieldSeasonalMonth')}</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={12}
+                      className={input}
+                      value={seasonalMonth}
+                      onChange={(e) => setSeasonalMonth(e.target.value.replace(/[^0-9]/g, ''))}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>{t('ev.fieldSeasonalDay')}</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={31}
+                      className={input}
+                      value={seasonalDay}
+                      onChange={(e) => setSeasonalDay(e.target.value.replace(/[^0-9]/g, ''))}
+                    />
+                  </div>
+                </>
+              )}
+              {needsDueDate && (
+                <div>
+                  <label className={labelCls}>{t('addEvent.dueDate')}</label>
+                  <input
+                    type="date"
+                    className={input}
+                    value={dueDate}
+                    onChange={(e) => {
+                      setDueDate(e.target.value)
+                      setAckShort(false)
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             {isShortLead && ackShort && (
