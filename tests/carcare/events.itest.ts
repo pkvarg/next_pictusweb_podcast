@@ -72,7 +72,7 @@ describe('event catalogue & templates', () => {
     )
     expect(r1.created).toBe(true)
     expect(r1.event.templateId).not.toBeNull()
-    expect(r1.event.recurrenceType).toBe('FIXED_INTERVAL')
+    expect(r1.event.recurrenceType).toBe('AFTER_COMPLETION')
     expect(r1.occurrence?.sequenceNo).toBe(1)
 
     const r2 = await prisma.$transaction((tx) =>
