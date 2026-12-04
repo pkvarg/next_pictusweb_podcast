@@ -88,9 +88,10 @@ const slides: { variant: 'a' | 'b'; primary: Project; supporting: [Project, Proj
   {
     variant: 'a',
     primary: {
-      title: 'michaldovala.sk',
-      image: '/projects/michaldovala.webp',
-      position: 'center top',
+      title: 'spotter.sk',
+      href: 'https://spotter.sk',
+      image: '/projects/spotter-home.webp',
+      position: 'center center',
     },
     supporting: [
       {

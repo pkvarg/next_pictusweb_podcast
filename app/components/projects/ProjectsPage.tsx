@@ -53,6 +53,13 @@ const projects = [
     image: '/projects/michaldovala.webp',
     descriptionKey: 'projectMichaldovalaDesc',
   },
+  {
+    title: 'spotter.sk',
+    image: '/projects/spotter.webp',
+    href: 'https://spotter.sk',
+    objectPosition: 'center center',
+    descriptionKey: 'projectSpotterDesc',
+  },
   // {
   //   title: 'beorthodox.pictusweb.sk',
   //   image: '/projects/beorthodox.webp',
