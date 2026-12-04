@@ -22,8 +22,17 @@ export interface PushPayload {
   tag?: string
 }
 
+// A subscription created with a different VAPID public key can never be delivered
+// with ours (Mozilla: 401 errno 109, FCM: 403 "does not correspond to the sender").
+// Matched on the response text, not the bare status, so a broken server key
+// can't wipe every subscription.
+function isKeyMismatch(statusCode: number | undefined, body: string): boolean {
+  if (statusCode !== 401 && statusCode !== 403) return false
+  return /public key mismatch|does not correspond to the sender/i.test(body)
+}
+
 // Send a web-push notification to every subscription of a user. Expired/unsubscribed
-// endpoints (404/410) are pruned. Returns how many were delivered.
+// endpoints (404/410) and key-mismatched ones are pruned. Returns how many were delivered.
 export async function sendPush(userId: string, payload: PushPayload): Promise<number> {
   if (!ensureConfigured()) throw new Error('VAPID keys not configured')
 
@@ -38,7 +47,8 @@ export async function sendPush(userId: string, payload: PushPayload): Promise<nu
       sent++
     } catch (error) {
       const statusCode = (error as { statusCode?: number })?.statusCode
-      if (statusCode === 404 || statusCode === 410) {
+      const body = String((error as { body?: unknown })?.body ?? '')
+      if (statusCode === 404 || statusCode === 410 || isKeyMismatch(statusCode, body)) {
         await prisma.pushSubscription.deleteMany({ where: { endpoint: s.endpoint } })
       } else {
         console.error('carcare push send failed:', statusCode, error)
