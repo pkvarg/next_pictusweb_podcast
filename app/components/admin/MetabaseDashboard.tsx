@@ -2,7 +2,17 @@
 import React, { useState, useEffect } from 'react'
 import { BarChart3, RefreshCw } from 'lucide-react'
 
-export default function MetabaseDashboard() {
+interface MetabaseDashboardProps {
+  dashboard?: string
+  title?: string
+  height?: number
+}
+
+export default function MetabaseDashboard({
+  dashboard = 'notifications',
+  title = 'Metabase Analytics',
+  height = 800,
+}: MetabaseDashboardProps) {
   const [iframeUrl, setIframeUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -11,7 +21,7 @@ export default function MetabaseDashboard() {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch('/api/metabase-embed')
+      const response = await fetch(`/api/metabase-embed?dashboard=${encodeURIComponent(dashboard)}`)
       if (response.ok) {
         const data = await response.json()
         setIframeUrl(data.iframeUrl)
@@ -28,7 +38,7 @@ export default function MetabaseDashboard() {
 
   useEffect(() => {
     fetchEmbedUrl()
-  }, [])
+  }, [dashboard])
 
   if (loading) {
     return (
@@ -66,7 +76,7 @@ export default function MetabaseDashboard() {
   return (
     <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 overflow-hidden">
       <div className="flex items-center justify-between p-4 border-b border-white/10">
-        <h2 className="text-lg font-semibold text-white">Metabase Analytics</h2>
+        <h2 className="text-lg font-semibold text-white">{title}</h2>
         <button
           onClick={fetchEmbedUrl}
           className="inline-flex items-center px-3 py-1.5 bg-gradient-to-r from-pictus-lime to-pictus-lime600 text-pictus-black text-[14px] font-normal rounded-lg transition-all shadow-lg hover:shadow-pictus-lime/50 hover:from-pictus-lime400 hover:to-pictus-lime700"
@@ -79,7 +89,7 @@ export default function MetabaseDashboard() {
         <iframe
           src={iframeUrl}
           width="100%"
-          height="800"
+          height={height}
           className="bg-white border-0"
         />
       )}

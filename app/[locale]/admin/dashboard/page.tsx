@@ -11,6 +11,7 @@ const DashboardPage = () => {
           <p className="text-gray-400 mt-2">View detailed analytics from Metabase</p>
         </div>
         <MetabaseDashboard />
+        <MetabaseDashboard dashboard="pocketbase-logins" title="PocketBase logins" height={1500} />
       </div>
     </AdminLayout>
   )

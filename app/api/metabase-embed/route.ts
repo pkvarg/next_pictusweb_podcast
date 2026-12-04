@@ -4,7 +4,13 @@ import jwt from 'jsonwebtoken'
 
 const METABASE_SITE_URL = process.env.METABASE_SITE_URL
 const METABASE_SECRET_KEY = process.env.METABASE_SECRET_KEY
-const METABASE_DASHBOARD_ID = process.env.METABASE_DASHBOARD_ID || '10'
+
+// Dashboards the admin page may embed, keyed by the ?dashboard= query value.
+// Only these ids can be signed, so the route never embeds an arbitrary dashboard.
+const DASHBOARDS: Record<string, number> = {
+  notifications: parseInt(process.env.METABASE_DASHBOARD_ID || '10'),
+  'pocketbase-logins': parseInt(process.env.METABASE_LOGINS_DASHBOARD_ID || '12'),
+}
 
 // Middleware skips /api, so the admin check has to live here: a signed embed URL opens the dashboard for anyone.
 export async function GET(request: NextRequest) {
@@ -25,8 +31,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Metabase not configured' }, { status: 500 })
     }
 
+    const key = request.nextUrl.searchParams.get('dashboard') ?? 'notifications'
+    const dashboardId = DASHBOARDS[key]
+    if (!dashboardId) {
+      return NextResponse.json({ error: 'Unknown dashboard' }, { status: 404 })
+    }
+
     const payload = {
-      resource: { dashboard: parseInt(METABASE_DASHBOARD_ID) },
+      resource: { dashboard: dashboardId },
       params: {},
       exp: Math.round(Date.now() / 1000) + (10 * 60) // 10 minute expiration
     }
