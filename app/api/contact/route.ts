@@ -3,6 +3,7 @@ import { checkIPBan } from '@/lib/checkIPBan'
 import db from '@/db/db'
 import axios from 'axios'
 import { rateLimit, rateLimitResponse, getClientIP } from '@/lib/rateLimit'
+import { honoSecretHeaders } from '@/lib/honoClient'
 
 /**
  * Contact form proxy with IP ban protection
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
     const response = await axios.post(honoApiUrl, body, {
       headers: {
         'Content-Type': 'application/json',
+        ...honoSecretHeaders(),
       },
     })
 
