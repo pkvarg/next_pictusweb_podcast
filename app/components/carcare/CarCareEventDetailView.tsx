@@ -223,6 +223,7 @@ export default function CarCareEventDetailView({
     vehName === data.vehicle.registration ? vehName : `${vehName} · ${data.vehicle.registration}`
 
   // Termín tab state
+  const [name, setName] = useState(data.event.name)
   const [recurrenceType, setRecurrenceType] = useState(data.event.recurrenceType)
   const [intervalMonths, setIntervalMonths] = useState(data.event.intervalMonths?.toString() ?? '')
   const [intervalKm, setIntervalKm] = useState(data.event.intervalKm?.toString() ?? '')
@@ -386,6 +387,7 @@ export default function CarCareEventDetailView({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          name: name.trim() || data.event.name,
           recurrenceType,
           intervalMonths: needsMonths && intervalMonths ? Number(intervalMonths) : null,
           intervalKm: needsKm && intervalKm ? Number(intervalKm) : null,
@@ -679,6 +681,16 @@ export default function CarCareEventDetailView({
 
         {tab === 'termin' && (
           <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5 space-y-4">
+            <div>
+              <label className={label}>{t('addEvent.name')}</label>
+              <input
+                className={input}
+                value={name}
+                maxLength={120}
+                onChange={(e) => setName(e.target.value)}
+                disabled={!canModify}
+              />
+            </div>
             <div>
               <label className={label}>{t('ev.rowDue')}</label>
               <input

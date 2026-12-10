@@ -1507,6 +1507,9 @@
     "vehicle": {
       "mileageEmpty": "Nincs adat",
       "mileageAt": "{date}-i állapot",
+      "mileageRecord": "Km-állás rögzítése",
+      "mileagePlaceholder": "Kilométeróra állása (km)",
+      "mileageInvalid": "Adja meg a kilométeróra állását.",
       "costThisYear": "Idei költségek",
       "tabOverview": "Áttekintés",
       "tabEvents": "Események",

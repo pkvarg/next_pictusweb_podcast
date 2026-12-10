@@ -1507,6 +1507,9 @@
     "vehicle": {
       "mileageEmpty": "Bez záznamu",
       "mileageAt": "k {date}",
+      "mileageRecord": "Zapísať stav km",
+      "mileagePlaceholder": "Stav tachometra v km",
+      "mileageInvalid": "Zadajte stav tachometra v km.",
       "costThisYear": "Náklady tento rok",
       "tabOverview": "Prehľad",
       "tabEvents": "Udalosti",

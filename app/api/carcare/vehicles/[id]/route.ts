@@ -4,7 +4,7 @@ import prisma from '@/db/db'
 import { sameOriginOk } from '@/lib/sameOrigin'
 import { resolveCarCareSession } from '@/lib/carcare/apiAuth'
 import { canAccessVehicle, canModifyVehicle } from '@/lib/carcare/garage'
-import { suggestTemplatesForVehicle } from '@/lib/carcare/vehicles'
+import { latestVehicleMileage, suggestTemplatesForVehicle } from '@/lib/carcare/vehicles'
 import { computePlannedDeliveries } from '@/lib/carcare/scheduler'
 
 // GET /api/carcare/vehicles/[id]
@@ -58,11 +58,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       where: { vehicleId: id, deletedAt: null, date: { gte: yearStart } },
     })
 
-    const latestMileage = await tx.myVehicleMileage.findFirst({
-      where: { vehicleId: id, deletedAt: null },
-      orderBy: { date: 'desc' },
-      select: { kilometers: true, date: true },
-    })
+    const latestMileage = await latestVehicleMileage(tx, id)
 
     const activeEvents = await tx.recurringEvent.findMany({
       where: { vehicleId: id, deletedAt: null },

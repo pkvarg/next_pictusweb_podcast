@@ -241,6 +241,35 @@ export default function CarCareVehicleDetailView({
     }
   }
 
+  const [editingKm, setEditingKm] = useState(false)
+  const [km, setKm] = useState('')
+  const [savingKm, setSavingKm] = useState(false)
+  const [kmError, setKmError] = useState<string | null>(null)
+
+  const saveKm = async () => {
+    if (!km) {
+      setKmError(t('vehicle.mileageInvalid'))
+      return
+    }
+    setSavingKm(true)
+    setKmError(null)
+    try {
+      const res = await fetch(`/api/carcare/vehicles/${vehicle.id}/mileage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kilometers: Number(km) }),
+      })
+      if (!res.ok) throw new Error('save failed')
+      setEditingKm(false)
+      setKm('')
+      reload?.()
+    } catch {
+      setKmError(t('vehicle.saveFailed'))
+    } finally {
+      setSavingKm(false)
+    }
+  }
+
   const router = useRouter()
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -383,20 +412,74 @@ export default function CarCareVehicleDetailView({
         {tab === 'prehlad' && (
           <div className="grid grid-cols-2 gap-3 mb-8">
             <div className="bg-pictus-onyx900 rounded-2xl p-4 border border-white/[0.06] flex flex-col gap-1">
-              <div className="text-gray-400">
-                <Gauge className="w-5 h-5" />
+              <div className="flex items-center justify-between gap-2 text-gray-400">
+                <Gauge className="w-5 h-5 shrink-0" />
+                {canModify && !editingKm && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKm(data.latestMileage ? String(data.latestMileage.kilometers) : '')
+                      setKmError(null)
+                      setEditingKm(true)
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-pictus-lime hover:underline text-right"
+                  >
+                    <Pencil className="w-3.5 h-3.5 shrink-0" /> {t('vehicle.mileageRecord')}
+                  </button>
+                )}
               </div>
-              <div className="text-2xl font-bold text-pictus-white">
-                {data.latestMileage
-                  ? `${data.latestMileage.kilometers.toLocaleString(numberLocale)}`
-                  : '—'}
-                <span className="text-base font-normal text-gray-400"> km</span>
-              </div>
-              <div className="text-xs text-gray-400">
-                {data.latestMileage
-                  ? t('vehicle.mileageAt', { date: formatDate(data.latestMileage.date) })
-                  : t('vehicle.mileageEmpty')}
-              </div>
+              {editingKm ? (
+                <div className="space-y-2 mt-1">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoFocus
+                    onFocus={(e) => e.currentTarget.select()}
+                    className={fieldCls}
+                    value={km}
+                    maxLength={7}
+                    placeholder={t('vehicle.mileagePlaceholder')}
+                    aria-label={t('vehicle.mileagePlaceholder')}
+                    onChange={(e) => setKm(e.target.value.replace(/[^0-9]/g, ''))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') saveKm()
+                    }}
+                  />
+                  {kmError && <p className="text-xs text-red-300">{kmError}</p>}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingKm(false)}
+                      disabled={savingKm}
+                      className="flex-1 px-3 py-2 rounded-xl border border-white/10 text-sm text-pictus-white hover:bg-white/5"
+                    >
+                      {t('common.cancel')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={saveKm}
+                      disabled={savingKm}
+                      className="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-xl bg-pictus-lime text-pictus-black text-sm font-semibold hover:bg-pictus-lime600 disabled:opacity-60"
+                    >
+                      {savingKm ? <Loader2 className="w-4 h-4 animate-spin" /> : t('common.save')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-pictus-white">
+                    {data.latestMileage
+                      ? `${data.latestMileage.kilometers.toLocaleString(numberLocale)}`
+                      : '—'}
+                    <span className="text-base font-normal text-gray-400"> km</span>
+                  </div>
+                  <div className="text-xs text-gray-400">
+                    {data.latestMileage
+                      ? t('vehicle.mileageAt', { date: formatDate(data.latestMileage.date) })
+                      : t('vehicle.mileageEmpty')}
+                  </div>
+                </>
+              )}
             </div>
             <div className="bg-pictus-onyx900 rounded-2xl p-4 border border-white/[0.06] flex flex-col gap-1">
               <div className="text-gray-400">

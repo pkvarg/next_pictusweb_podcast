@@ -1507,6 +1507,9 @@
     "vehicle": {
       "mileageEmpty": "No record",
       "mileageAt": "as of {date}",
+      "mileageRecord": "Record odometer",
+      "mileagePlaceholder": "Odometer reading in km",
+      "mileageInvalid": "Enter the odometer reading in km.",
       "costThisYear": "Costs this year",
       "tabOverview": "Overview",
       "tabEvents": "Events",

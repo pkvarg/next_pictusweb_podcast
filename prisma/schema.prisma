@@ -815,6 +815,7 @@ model NotificationDelivery {
   lastError        String?           @map("last_error")
   sentAt           DateTime?         @map("sent_at")
   readAt           DateTime?         @map("read_at")
+  dismissedAt      DateTime?         @map("dismissed_at")
   suppressedReason String?           @map("suppressed_reason")
   dedupeKey        String            @unique @map("dedupe_key")
   createdAt        DateTime          @default(now()) @map("created_at")

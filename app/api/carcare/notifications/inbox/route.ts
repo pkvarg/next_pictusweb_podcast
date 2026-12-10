@@ -20,6 +20,7 @@ export async function GET() {
     recipientUserId: session.userId,
     channel: 'IN_APP' as const,
     status: 'SENT' as const,
+    dismissedAt: null,
   }
 
   const [deliveries, unread] = await Promise.all([
@@ -72,6 +73,7 @@ export async function POST(request: NextRequest) {
     channel: 'IN_APP' as const,
     status: 'SENT' as const,
     readAt: null,
+    dismissedAt: null,
   }
 
   if (body.all) {
@@ -87,9 +89,10 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ ok: true })
 }
 
-// DELETE /api/carcare/notifications/inbox — permanently remove the user's in-app
-// notifications. Body: { ids?: string[], all?: boolean }. Scoped to the signed-in
-// user's dispatched IN_APP deliveries, so it never touches scheduled reminders.
+// DELETE /api/carcare/notifications/inbox — remove the user's in-app notifications from
+// their inbox. Body: { ids?: string[], all?: boolean }. The delivery row is kept and only
+// marked dismissed: the planner recreates a missing delivery from its dedupe key and would
+// send the same reminder again on the next tick.
 export async function DELETE(request: NextRequest) {
   if (!sameOriginOk(request)) return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
   const session = await resolveCarCareSession()
@@ -100,16 +103,22 @@ export async function DELETE(request: NextRequest) {
     recipientUserId: session.userId,
     channel: 'IN_APP' as const,
     status: 'SENT' as const,
+    dismissedAt: null,
   }
+  const dismissedAt = new Date()
 
   if (body.all) {
-    const { count } = await prisma.notificationDelivery.deleteMany({ where: baseWhere })
+    const { count } = await prisma.notificationDelivery.updateMany({
+      where: baseWhere,
+      data: { dismissedAt },
+    })
     return NextResponse.json({ ok: true, deleted: count })
   }
   if (Array.isArray(body.ids) && body.ids.length > 0) {
     const ids = body.ids.filter((x) => typeof x === 'string')
-    const { count } = await prisma.notificationDelivery.deleteMany({
+    const { count } = await prisma.notificationDelivery.updateMany({
       where: { ...baseWhere, id: { in: ids } },
+      data: { dismissedAt },
     })
     return NextResponse.json({ ok: true, deleted: count })
   }

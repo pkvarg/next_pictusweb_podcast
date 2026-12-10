@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import CarCareServiceWorker from '@/app/components/carcare/CarCareServiceWorker'
 import CarCareBottomNav from '@/app/components/carcare/CarCareBottomNav'
+import CarCareNumberWheelGuard from '@/app/components/carcare/CarCareNumberWheelGuard'
 
 export const metadata: Metadata = {
   manifest: '/carcare.webmanifest',
@@ -25,6 +26,7 @@ export default function CarCareLayout({ children }: { children: React.ReactNode 
         }}
       />
       <CarCareServiceWorker />
+      <CarCareNumberWheelGuard />
     </>
   )
 }

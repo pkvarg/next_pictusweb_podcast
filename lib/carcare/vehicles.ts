@@ -89,3 +89,36 @@ export async function suggestTemplatesForVehicle(
       (vehicle.powertrain != null && t.powertrains.includes(vehicle.powertrain)),
   )
 }
+
+// The vehicle's current odometer: the newest of its recorded readings and the mileage
+// entered when completing an event, so a service logged "at 85 000 km" shows up on the
+// vehicle without typing the same number twice.
+export async function latestVehicleMileage(
+  tx: Prisma.TransactionClient,
+  vehicleId: string,
+): Promise<{ kilometers: number; date: Date } | null> {
+  const [reading, completion] = await Promise.all([
+    tx.myVehicleMileage.findFirst({
+      where: { vehicleId, deletedAt: null },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      select: { kilometers: true, date: true },
+    }),
+    tx.eventOccurrence.findFirst({
+      where: {
+        vehicleId,
+        status: 'COMPLETED',
+        completedMileage: { not: null },
+        completedAt: { not: null },
+      },
+      orderBy: { completedAt: 'desc' },
+      select: { completedMileage: true, completedAt: true },
+    }),
+  ])
+  const fromCompletion =
+    completion?.completedMileage != null && completion.completedAt
+      ? { kilometers: completion.completedMileage, date: completion.completedAt }
+      : null
+  if (reading && fromCompletion)
+    return fromCompletion.date.getTime() > reading.date.getTime() ? fromCompletion : reading
+  return reading ?? fromCompletion
+}

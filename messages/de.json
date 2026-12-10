@@ -1507,6 +1507,9 @@
     "vehicle": {
       "mileageEmpty": "Kein Eintrag",
       "mileageAt": "Stand {date}",
+      "mileageRecord": "Kilometerstand eintragen",
+      "mileagePlaceholder": "Kilometerstand in km",
+      "mileageInvalid": "Geben Sie den Kilometerstand in km ein.",
       "costThisYear": "Kosten in diesem Jahr",
       "tabOverview": "Übersicht",
       "tabEvents": "Termine",

@@ -169,17 +169,24 @@ function MonthCalendar({ occurrences, t }: { occurrences: EvOccurrence[]; t: Tr 
             const isAppt = apptByDay.has(key)
             const isToday = ymd(day) === ymd(new Date())
             const isSelected = key === selectedDay
+            // A day with something on it is a filled, outlined tile (amber = due date,
+            // lime = booked visit) — the former 6px dots under the number went unnoticed.
+            const tone = isDue
+              ? 'bg-amber-400/20 border border-amber-400/60 text-amber-200 font-semibold'
+              : isAppt
+                ? 'bg-pictus-lime/20 border border-pictus-lime/60 text-pictus-lime font-semibold'
+                : `border border-transparent ${inMonth ? 'text-pictus-white' : 'text-gray-600'}`
             return (
               <div
                 key={key}
                 role="button"
                 onClick={() => setSelectedDay((prev) => (prev === key ? null : key))}
-                className={`h-11 sm:h-12 rounded-lg flex flex-col items-center justify-center text-sm cursor-pointer hover:bg-white/5 ${inMonth ? 'text-pictus-white' : 'text-gray-600'} ${isToday ? 'bg-white/10' : ''} ${isSelected ? 'ring-2 ring-pictus-lime' : ''}`}
+                className={`h-11 sm:h-12 rounded-lg flex flex-col items-center justify-center text-sm cursor-pointer hover:bg-white/5 ${tone} ${!inMonth && (isDue || isAppt) ? 'opacity-50' : ''} ${isToday && !isDue && !isAppt ? 'bg-white/10' : ''} ${isToday ? 'underline underline-offset-4' : ''} ${isSelected ? 'ring-2 ring-pictus-lime' : ''}`}
               >
                 <span>{day.getDate()}</span>
-                <div className="flex gap-0.5 mt-0.5 h-1.5">
-                  {isDue && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />}
-                  {isAppt && <span className="w-1.5 h-1.5 rounded-full bg-pictus-lime" />}
+                <div className="flex gap-0.5 mt-0.5 h-1">
+                  {isDue && <span className="w-3.5 h-1 rounded-full bg-amber-400" />}
+                  {isAppt && <span className="w-3.5 h-1 rounded-full bg-pictus-lime" />}
                 </div>
               </div>
             )
@@ -187,10 +194,12 @@ function MonthCalendar({ occurrences, t }: { occurrences: EvOccurrence[]; t: Tr 
         </div>
         <div className="flex items-center gap-4 mt-4 text-xs text-gray-400">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-amber-400" /> {t('events.legendDue')}
+            <span className="w-3.5 h-3.5 rounded bg-amber-400/20 border border-amber-400/60" />{' '}
+            {t('events.legendDue')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-pictus-lime" /> {t('events.legendVisit')}
+            <span className="w-3.5 h-3.5 rounded bg-pictus-lime/20 border border-pictus-lime/60" />{' '}
+            {t('events.legendVisit')}
           </span>
         </div>
       </div>
