@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { rateLimit, rateLimitResponse, getClientIP } from '@/lib/rateLimit'
 import { postToHono } from '@/lib/honoClient'
+import { sameOriginOk } from '@/lib/sameOrigin'
 const OTP_SALT = process.env.OTP_SALT!
 const SESSION_SECRET = process.env.VERIFICATION_SESSION_SECRET!
 const EXPIRES_MINUTES = 10
@@ -30,6 +31,9 @@ function hashToken(token: string): string {
 }
 
 export async function POST(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   try {
     const session = await getServerSession(authOptions)
     if (!session?.user?.id) {

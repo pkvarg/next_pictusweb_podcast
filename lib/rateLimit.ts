@@ -19,17 +19,20 @@ const store = new Map<string, number[]>()
 
 // Auto-cleanup expired entries every 5 minutes
 if (typeof setInterval !== 'undefined') {
-  setInterval(() => {
-    const now = Date.now()
-    for (const [key, timestamps] of store) {
-      const filtered = timestamps.filter((t) => t > now - 60 * 60 * 1000) // keep up to 1h
-      if (filtered.length === 0) {
-        store.delete(key)
-      } else {
-        store.set(key, filtered)
+  setInterval(
+    () => {
+      const now = Date.now()
+      for (const [key, timestamps] of store) {
+        const filtered = timestamps.filter((t) => t > now - 60 * 60 * 1000) // keep up to 1h
+        if (filtered.length === 0) {
+          store.delete(key)
+        } else {
+          store.set(key, filtered)
+        }
       }
-    }
-  }, 5 * 60 * 1000)
+    },
+    5 * 60 * 1000,
+  )
 }
 
 /**
@@ -39,7 +42,12 @@ if (typeof setInterval !== 'undefined') {
  * With `checkOnly: true`, only checks without recording (useful for verify endpoints
  * where you want to check first, then record only on failure).
  */
-export function rateLimit({ key, maxAttempts, windowMs, checkOnly = false }: RateLimitOptions): RateLimitResult {
+export function rateLimit({
+  key,
+  maxAttempts,
+  windowMs,
+  checkOnly = false,
+}: RateLimitOptions): RateLimitResult {
   const now = Date.now()
   const windowStart = now - windowMs
 
@@ -84,10 +92,13 @@ export function rateLimitResponse(retryAfterMs: number): NextResponse {
 }
 
 /**
- * Extract client IP from request headers.
+ * Extract client IP from request headers. Production sits behind Cloudflare, which sets
+ * CF-Connecting-IP itself and overwrites whatever the client sent; the first
+ * X-Forwarded-For entry, by contrast, is whatever the client chose to send.
  */
 export function getClientIP(headersList: Headers): string {
   return (
+    headersList.get('cf-connecting-ip')?.trim() ||
     headersList.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     headersList.get('x-real-ip') ||
     'unknown'

@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
       })
 
       const appUrl = process.env.NEXTAUTH_URL || 'https://www.pictusweb.sk'
-      const loc = locale || 'sk'
+      const loc = ['sk', 'en', 'de', 'hu'].includes(locale) ? locale : 'sk'
       const resetUrl = `${appUrl}/${loc}/auth/reset-password?token=${token}`
 
       try {

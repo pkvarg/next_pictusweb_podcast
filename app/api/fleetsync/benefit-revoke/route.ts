@@ -1,19 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/db/db'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { isAdminSession } from '@/lib/adminGuard'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 /**
  * POST - Revoke a benefit user's access.
  * Sets user.isBenefit=false, user.active=false, sub-org.deletedAt=now()
  */
 export async function POST(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   try {
     const { userId, organizationId } = await request.json()
 
     if (!userId || !organizationId) {
-      return NextResponse.json(
-        { error: 'userId and organizationId are required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'userId and organizationId are required' }, { status: 400 })
+    }
+
+    // Admins, or the fleet manager of the parent organization itself.
+    if (!(await isAdminSession())) {
+      const session = await getServerSession(authOptions)
+      if (
+        !session?.user?.isFleetManager ||
+        !session.user.organizationId ||
+        session.user.organizationId !== organizationId
+      ) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      }
     }
 
     // Find the benefit user and verify ownership
@@ -34,7 +50,7 @@ export async function POST(request: NextRequest) {
     if (!user.isBenefit || user.benefitParentOrgId !== organizationId) {
       return NextResponse.json(
         { error: 'User is not a benefit user of this organization' },
-        { status: 403 }
+        { status: 403 },
       )
     }
 
@@ -72,7 +88,7 @@ export async function POST(request: NextRequest) {
     console.error('Error revoking benefit:', error)
     return NextResponse.json(
       { error: 'Failed to revoke benefit', details: error.message },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }

@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import db from '@/db/db'
 import { recordViolation } from '@/lib/ipReputation'
+import { isAdminSession } from '@/lib/adminGuard'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
+  if (!(await isAdminSession())) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
   try {
     const { id } = await params
 
@@ -14,17 +19,11 @@ export async function POST(
     })
 
     if (!contactLog) {
-      return NextResponse.json(
-        { error: 'Contact log not found' },
-        { status: 404 },
-      )
+      return NextResponse.json({ error: 'Contact log not found' }, { status: 404 })
     }
 
     if (!contactLog.ipAddress || contactLog.ipAddress === 'Unknown') {
-      return NextResponse.json(
-        { error: 'No valid IP address to ban' },
-        { status: 400 },
-      )
+      return NextResponse.json({ error: 'No valid IP address to ban' }, { status: 400 })
     }
 
     // Log to BotLog so it shows up in bot detection history
@@ -62,9 +61,6 @@ export async function POST(
     })
   } catch (error) {
     console.error('Error marking as spam:', error)
-    return NextResponse.json(
-      { error: 'Failed to mark as spam' },
-      { status: 500 },
-    )
+    return NextResponse.json({ error: 'Failed to mark as spam' }, { status: 500 })
   }
 }

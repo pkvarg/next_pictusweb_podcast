@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 import prisma from '@/db/db'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 /**
  * Update the caller's own organization notification preferences. Identity and
@@ -8,6 +9,9 @@ import prisma from '@/db/db'
  * may change them.
  */
 export async function PATCH(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   try {
     const token = await getToken({
       req: request,

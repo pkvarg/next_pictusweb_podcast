@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Send FREE welcome email (fire-and-forget)
-    const origin = request.headers.get('origin') || 'https://www.pictusweb.sk'
+    const origin = process.env.NEXTAUTH_URL || 'https://www.pictusweb.sk'
     postToHono('send-free-welcome-email', {
       email: result.user.email,
       firstName: result.user.firstName,

@@ -4,6 +4,7 @@ import prisma from '@/db/db'
 import { hashPassword } from '../../../../lib/isValidPassword'
 import { sameOriginOk } from '@/lib/sameOrigin'
 import { resolveUserApiAccess } from '@/lib/userApiAccess'
+import { withoutSecrets } from '@/lib/publicUser'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const access = await resolveUserApiAccess()
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    return NextResponse.json(user)
+    return NextResponse.json(withoutSecrets(user))
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch user' }, { status: 500 })
   }
@@ -47,7 +48,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
   }
   const access = await resolveUserApiAccess()
-  if (!access) {
+  if (!access?.canManageUsers) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
@@ -98,7 +99,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (loginProvider === 'credentials' && (!password || password.trim() === '')) {
       const defaultPassword = process.env.DEFAULT_USER_PASSWORD
       if (!defaultPassword) {
-        return NextResponse.json({ error: 'DEFAULT_USER_PASSWORD is not configured' }, { status: 500 })
+        return NextResponse.json(
+          { error: 'DEFAULT_USER_PASSWORD is not configured' },
+          { status: 500 },
+        )
       }
       updateData.password = await hashPassword(defaultPassword)
     } else if (password !== undefined && password.trim() !== '') {
@@ -121,7 +125,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       },
     })
 
-    return NextResponse.json(user)
+    return NextResponse.json(withoutSecrets(user))
   } catch (error: any) {
     if (error.code === 'P2002') {
       return NextResponse.json({ error: 'Email already exists' }, { status: 409 })
@@ -141,7 +145,7 @@ export async function DELETE(
     return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
   }
   const access = await resolveUserApiAccess()
-  if (!access) {
+  if (!access?.canManageUsers) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

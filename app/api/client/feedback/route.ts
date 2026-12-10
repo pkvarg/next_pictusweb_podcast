@@ -4,8 +4,12 @@ import { authOptions } from '@/lib/auth'
 import prisma from '@/db/db'
 import { rateLimit, rateLimitResponse, getClientIP } from '@/lib/rateLimit'
 import { postToHono } from '@/lib/honoClient'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 export async function POST(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   try {
     const session = await getServerSession(authOptions)
     if (!session?.user?.id) {

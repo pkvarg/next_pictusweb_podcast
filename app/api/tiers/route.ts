@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/db/db'
+import { isAdminSession } from '@/lib/adminGuard'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 export async function GET(request: NextRequest) {
+  if (!(await isAdminSession())) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
   try {
     const tiers = await prisma.tier.findMany({
       where: {
-        deletedAt: null
+        deletedAt: null,
       },
       orderBy: {
-        name: 'asc'
-      }
+        name: 'asc',
+      },
     })
 
     return NextResponse.json({ tiers })
@@ -20,9 +25,22 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
+  if (!(await isAdminSession())) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
   try {
     const body = await request.json()
-    const { id, pricePerVehicle, pricePerVehicleYearly, yearlyDiscount, stripePriceMonthly, stripePriceYearly } = body
+    const {
+      id,
+      pricePerVehicle,
+      pricePerVehicleYearly,
+      yearlyDiscount,
+      stripePriceMonthly,
+      stripePriceYearly,
+    } = body
 
     if (!id) {
       return NextResponse.json({ error: 'Tier ID is required' }, { status: 400 })
@@ -36,9 +54,16 @@ export async function PUT(request: NextRequest) {
     const updated = await prisma.tier.update({
       where: { id },
       data: {
-        ...(pricePerVehicle !== undefined && { pricePerVehicle: pricePerVehicle === null ? null : parseFloat(pricePerVehicle) }),
-        ...(pricePerVehicleYearly !== undefined && { pricePerVehicleYearly: pricePerVehicleYearly === null ? null : parseFloat(pricePerVehicleYearly) }),
-        ...(yearlyDiscount !== undefined && { yearlyDiscount: yearlyDiscount === null ? null : parseFloat(yearlyDiscount) }),
+        ...(pricePerVehicle !== undefined && {
+          pricePerVehicle: pricePerVehicle === null ? null : parseFloat(pricePerVehicle),
+        }),
+        ...(pricePerVehicleYearly !== undefined && {
+          pricePerVehicleYearly:
+            pricePerVehicleYearly === null ? null : parseFloat(pricePerVehicleYearly),
+        }),
+        ...(yearlyDiscount !== undefined && {
+          yearlyDiscount: yearlyDiscount === null ? null : parseFloat(yearlyDiscount),
+        }),
         ...(stripePriceMonthly !== undefined && { stripePriceMonthly: stripePriceMonthly || null }),
         ...(stripePriceYearly !== undefined && { stripePriceYearly: stripePriceYearly || null }),
       },

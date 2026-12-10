@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 import prisma from '@/db/db'
 import { postToHono } from '@/lib/honoClient'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 /**
  * Sends the logged-in client a "your reminder was created" confirmation email,
@@ -9,6 +10,9 @@ import { postToHono } from '@/lib/honoClient'
  * otherwise. Called after a notification/batch is created.
  */
 export async function POST(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   try {
     const token = await getToken({
       req: request,

@@ -4,12 +4,22 @@ import { isAdminSession } from '@/lib/adminGuard'
 import { sameOriginOk } from '@/lib/sameOrigin'
 import { resolveNotificationLimit } from '@/lib/notificationLimits'
 import { softDeleteOrganization, hardDeleteOrganization } from '@/lib/organization-delete'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const includeDeleted = searchParams.get('includeDeleted') === 'true'
-    const id = searchParams.get('id')
+    const isAdmin = await isAdminSession()
+    const session = isAdmin ? null : await getServerSession(authOptions)
+    const ownOrganizationId = session?.user?.organizationId
+    if (!isAdmin && !ownOrganizationId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Admins may list everything; a signed-in client only ever gets its own organization.
+    const includeDeleted = isAdmin && searchParams.get('includeDeleted') === 'true'
+    const id = isAdmin ? searchParams.get('id') : ownOrganizationId
 
     const whereClause: any = {}
 

@@ -3,6 +3,7 @@
 
 import { NextRequest } from 'next/server'
 import { isIPBanned, getBanInfo } from './ipReputation'
+import { getClientIP } from './rateLimit'
 
 /**
  * Check if we're in development mode (localhost)
@@ -18,10 +19,7 @@ function isLocalhost(): boolean {
  * Skips bot protection when HONO_API_URL contains "localhost"
  */
 export async function checkIPBan(request: NextRequest) {
-  const ip =
-    request.headers.get('x-forwarded-for')?.split(',')[0] ||
-    request.headers.get('x-real-ip') ||
-    'unknown'
+  const ip = getClientIP(request.headers)
 
   // Skip bot protection in localhost development
   if (isLocalhost()) {

@@ -3,11 +3,13 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/db/db'
 import { checkTierLimit, TierLimitError } from '@/lib/tier-limits'
+import { isAdminSession } from '@/lib/adminGuard'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const organizationIdParam = searchParams.get('organizationId')
+    const requestedOrganizationId = searchParams.get('organizationId')
 
     // Always get session to check user
     const session = await getServerSession(authOptions)
@@ -15,6 +17,10 @@ export async function GET(request: NextRequest) {
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+
+    // Only an admin may look into another organization (or all of them); for everyone else
+    // the parameter is ignored and the caller's own organization applies.
+    const organizationIdParam = (await isAdminSession()) ? requestedOrganizationId : null
 
     // Note: Removed fleet manager check - all authenticated users can view vehicles from their organization
     // Fleet manager features are controlled at the UI/page level, not the API level
@@ -90,6 +96,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   try {
     const session = await getServerSession(authOptions)
 

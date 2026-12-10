@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
   if (!sameOriginOk(request)) return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
   const session = await resolveCarCareSession()
   if (!session?.organizationId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!session.canModify) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const body = (await request.json().catch(() => ({}))) as Partial<VehicleInput>
   if (!body.registration) {

@@ -3,6 +3,7 @@ import OpenAI from 'openai'
 import { getTimeStamp } from '@/lib/timestamp'
 import { uploadAuthHeader } from '@/lib/uploadToken'
 import { isAdminSession } from '@/lib/adminGuard'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -10,6 +11,9 @@ const openai = new OpenAI({
 })
 
 export async function POST(req: NextRequest) {
+  if (!sameOriginOk(req)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   if (!(await isAdminSession())) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }

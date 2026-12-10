@@ -8,6 +8,7 @@ import { sameOriginOk } from '@/lib/sameOrigin'
 import { resolveUserApiAccess } from '@/lib/userApiAccess'
 import { randomUUID } from 'crypto'
 import { postToHono } from '@/lib/honoClient'
+import { withoutSecrets } from '@/lib/publicUser'
 
 export async function GET(request: NextRequest) {
   const access = await resolveUserApiAccess()
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
   }
   const access = await resolveUserApiAccess()
-  if (!access) {
+  if (!access?.canManageUsers) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
   try {
@@ -138,7 +139,10 @@ export async function POST(request: NextRequest) {
       hashedPassword = await hashPassword(password)
     } else if (!loginProvider || loginProvider === '' || loginProvider === 'credentials') {
       if (!defaultPassword) {
-        return NextResponse.json({ error: 'DEFAULT_USER_PASSWORD is not configured' }, { status: 500 })
+        return NextResponse.json(
+          { error: 'DEFAULT_USER_PASSWORD is not configured' },
+          { status: 500 },
+        )
       }
       hashedPassword = await hashPassword(defaultPassword)
     }
@@ -246,7 +250,7 @@ export async function POST(request: NextRequest) {
       }
 
       return NextResponse.json(
-        { ...result.user, benefitPending: true, subOrgId: result.subOrg.id },
+        { ...withoutSecrets(result.user), benefitPending: true, subOrgId: result.subOrg.id },
         { status: 201 },
       )
     }
@@ -285,7 +289,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    return NextResponse.json(user, { status: 201 })
+    return NextResponse.json(withoutSecrets(user), { status: 201 })
   } catch (error: any) {
     console.error('Error creating user:', error)
     if (error.code === 'P2002') {

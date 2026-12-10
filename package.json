@@ -17,11 +17,15 @@
   },
   "scripts": {
     "dev": "next dev -p 4010",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && pnpm check && next build",
     "start": "next start -p 4010",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "prepush": "vitest run && next lint",
+    "test:integration": "vitest run --config vitest.itest.config.ts",
+    "test:integration:local": "node scripts/itest-local.mjs",
+    "check": "tsc --noEmit && vitest run",
+    "prepush": "pnpm check && next lint",
     "prepare": "husky"
   },
   "dependencies": {

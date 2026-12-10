@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAllBannedIPs, getStats, clearAllBans } from '@/lib/ipReputation'
+import { isAdminSession } from '@/lib/adminGuard'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 /**
  * GET /api/ip-bans
  * Get all banned IPs or statistics
  */
 export async function GET(request: NextRequest) {
+  if (!(await isAdminSession())) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
   try {
     const { searchParams } = new URL(request.url)
     const action = searchParams.get('action')
@@ -48,6 +53,12 @@ export async function GET(request: NextRequest) {
  * Clear all IP bans (admin only)
  */
 export async function DELETE(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
+  if (!(await isAdminSession())) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
   try {
     await clearAllBans()
     return NextResponse.json(

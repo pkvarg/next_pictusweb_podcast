@@ -6,6 +6,7 @@ import { checkIPBan } from '@/lib/checkIPBan'
 import { rateLimit, rateLimitResponse } from '@/lib/rateLimit'
 import { prodLogger } from '@/lib/prodLogger'
 import { postToHono } from '@/lib/honoClient'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 /**
  * Change password for the currently logged-in user. Identity comes from the
@@ -13,6 +14,9 @@ import { postToHono } from '@/lib/honoClient'
  * verified server-side — so it cannot be used to change another account.
  */
 export async function POST(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   try {
     const ipCheck = await checkIPBan(request)
     if (ipCheck.isBanned && ipCheck.banInfo) {

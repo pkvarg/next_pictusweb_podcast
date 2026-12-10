@@ -35,10 +35,7 @@ export async function POST(request: NextRequest) {
 
     // Capture request metadata for logging
     const userAgent = request.headers.get('user-agent') || 'Unknown'
-    const ipAddress =
-      request.headers.get('x-forwarded-for')?.split(',')[0] ||
-      request.headers.get('x-real-ip') ||
-      'Unknown'
+    const ipAddress = getClientIP(request.headers)
     const referer = request.headers.get('referer') || null
     const acceptLanguage = request.headers.get('accept-language') || null
 

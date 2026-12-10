@@ -183,7 +183,7 @@ export async function GET() {
       id: i.id,
       email: i.email,
       role: i.role,
-      token: i.token,
+      token: canManage ? i.token : null,
       expiresAt: i.expiresAt,
     })),
     vehicles: data.vehicles.map((v) => ({

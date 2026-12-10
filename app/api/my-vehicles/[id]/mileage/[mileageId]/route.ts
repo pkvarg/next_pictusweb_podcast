@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import prisma from '@/db/db'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string; mileageId: string }> },
 ) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   try {
     const session = await getServerSession(authOptions)
     const resolvedParams = await params

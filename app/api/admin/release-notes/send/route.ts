@@ -2,8 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/db/db'
 import crypto from 'crypto'
 import { postToHono } from '@/lib/honoClient'
+import { isAdminSession } from '@/lib/adminGuard'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 export async function POST(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
+  if (!(await isAdminSession())) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
   try {
     const { subject, htmlContent, organizationIds } = await request.json()
 
@@ -34,10 +42,7 @@ export async function POST(request: NextRequest) {
     const emails = organizations
       .filter((org) => org.mainContact)
       .map((org) => {
-        const token = crypto
-          .createHmac('sha256', secret)
-          .update(org.id)
-          .digest('hex')
+        const token = crypto.createHmac('sha256', secret).update(org.id).digest('hex')
         const unsubscribeUrl = `${appUrl}/api/newsletter/unsubscribe?orgId=${org.id}&token=${token}`
         return {
           email: org.mainContact!,

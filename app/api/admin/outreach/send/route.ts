@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { postToHono } from '@/lib/honoClient'
+import { sameOriginOk } from '@/lib/sameOrigin'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_RECIPIENTS = 200
 
 export async function POST(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   try {
     // Admin-only: this endpoint can email arbitrary recipients.
     // Note: the session callback lowercases role, so it's 'admin' (not 'ADMIN').

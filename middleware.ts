@@ -37,18 +37,30 @@ const adminRoutes = ['/admin', '/en/admin', '/sk/admin', '/hu/admin', '/de/admin
 // Routes that should not be processed by auth middleware
 const publicRoutes = ['/auth', '/en/auth', '/sk/auth', '/hu/auth', '/de/auth']
 
+function decodedPathname(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname)
+  } catch {
+    return pathname
+  }
+}
+
 export default async function middleware(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
   const isLoggedIn = !!token
   const userRole = token?.role // Get role from JWT token
   const userProduct = (token?.product as string) || 'FLEETSYNC' // Product dimension (missing = FleetSync)
 
-  const isProtectedRoute = protectedRoutes.some((route) => req.nextUrl.pathname.startsWith(route))
-  const isAdminRoute = adminRoutes.some((route) => req.nextUrl.pathname.startsWith(route))
-  const isPublicRoute = publicRoutes.some((route) => req.nextUrl.pathname.startsWith(route))
+  // Match on the decoded path: next-intl decodes before routing, so "/sk/%61dmin" would
+  // otherwise slip past these prefix checks and still render /sk/admin.
+  const pathname = decodedPathname(req.nextUrl.pathname)
+
+  const isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route))
+  const isAdminRoute = adminRoutes.some((route) => pathname.startsWith(route))
+  const isPublicRoute = publicRoutes.some((route) => pathname.startsWith(route))
 
   // Extract locale from the path or default to 'sk'
-  const locale = req.nextUrl.pathname.match(/^\/(en|sk|hu|de)/)?.[1] || 'sk'
+  const locale = pathname.match(/^\/(en|sk|hu|de)/)?.[1] || 'sk'
 
   // Skip auth processing for public routes (auth pages, error pages)
   if (isPublicRoute) {
@@ -71,7 +83,7 @@ export default async function middleware(req: NextRequest) {
   // Product guard for logged-in non-admins — keep each product's users in their own workspace.
   // Admins are exempt: they manage both products.
   if (isLoggedIn && userRole !== 'ADMIN' && userRole !== 'admin') {
-    const path = req.nextUrl.pathname.replace(/^\/(en|sk|hu|de)/, '')
+    const path = pathname.replace(/^\/(en|sk|hu|de)/, '')
     // FleetSync workspace, but a PicDocs user → send to PicDocs workspace
     if (path.startsWith('/client') && userProduct === 'PICDOCS') {
       return NextResponse.redirect(new URL(`/${locale}/picdocs/app`, req.url))

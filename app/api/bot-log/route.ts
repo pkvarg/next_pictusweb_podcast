@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import db from '@/db/db'
 import { recordViolation } from '@/lib/ipReputation'
 import { checkIPBan } from '@/lib/checkIPBan'
+import { getClientIP } from '@/lib/rateLimit'
 
 export async function POST(request: NextRequest) {
   try {
@@ -35,10 +36,7 @@ export async function POST(request: NextRequest) {
 
     // Get user agent and IP address from request headers
     const userAgent = request.headers.get('user-agent') || 'Unknown'
-    const ipAddress =
-      request.headers.get('x-forwarded-for')?.split(',')[0] ||
-      request.headers.get('x-real-ip') ||
-      'Unknown'
+    const ipAddress = getClientIP(request.headers)
 
     // Create bot log entry in database
     const botLog = await db.botLog.create({

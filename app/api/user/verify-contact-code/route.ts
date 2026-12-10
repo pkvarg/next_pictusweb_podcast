@@ -4,6 +4,7 @@ import { createHash, createHmac } from 'crypto'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { rateLimit, rateLimitResponse } from '@/lib/rateLimit'
+import { sameOriginOk } from '@/lib/sameOrigin'
 const OTP_SALT = process.env.OTP_SALT!
 const SESSION_SECRET = process.env.VERIFICATION_SESSION_SECRET!
 const MAX_ATTEMPTS = 5
@@ -38,6 +39,9 @@ function verifyToken(token: string): { identifier: string; purpose: string } | n
 // POST /api/user/verify-contact-code
 // Body: { verificationToken, code, type: 'email' | 'phone' }
 export async function POST(request: NextRequest) {
+  if (!sameOriginOk(request)) {
+    return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  }
   try {
     const session = await getServerSession(authOptions)
     if (!session?.user?.id) {

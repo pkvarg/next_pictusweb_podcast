@@ -55,7 +55,7 @@ export interface GarageInvitationItem {
   id: string
   email: string
   role: 'OWNER' | 'MEMBER' | 'VIEWER'
-  token: string
+  token: string | null
   expiresAt: string
 }
 
@@ -658,20 +658,22 @@ export default function CarCareGarageView({
                       {t('garage.pendingMeta', { role: t(`role.${i.role}`) })}
                     </p>
                   </div>
-                  <button
-                    onClick={() => copy(i.token)}
-                    className="shrink-0 inline-flex items-center gap-1.5 text-sm text-pictus-lime hover:text-pictus-lime600"
-                  >
-                    {copied === i.token ? (
-                      <>
-                        <Check className="w-4 h-4" /> {t('garage.copied')}
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4" /> {t('garage.link')}
-                      </>
-                    )}
-                  </button>
+                  {i.token && (
+                    <button
+                      onClick={() => copy(i.token!)}
+                      className="shrink-0 inline-flex items-center gap-1.5 text-sm text-pictus-lime hover:text-pictus-lime600"
+                    >
+                      {copied === i.token ? (
+                        <>
+                          <Check className="w-4 h-4" /> {t('garage.copied')}
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-4 h-4" /> {t('garage.link')}
+                        </>
+                      )}
+                    </button>
+                  )}
                   {data.canManage && (
                     <button
                       onClick={() => revoke(i.id)}

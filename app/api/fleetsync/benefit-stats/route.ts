@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/db/db'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { isAdminSession } from '@/lib/adminGuard'
 
 /**
  * GET - Fetch benefit users stats for a parent organization.
@@ -12,6 +15,18 @@ export async function GET(request: NextRequest) {
 
     if (!organizationId) {
       return NextResponse.json({ error: 'organizationId is required' }, { status: 400 })
+    }
+
+    // Admins, or the fleet manager of the parent organization itself.
+    if (!(await isAdminSession())) {
+      const session = await getServerSession(authOptions)
+      if (
+        !session?.user?.isFleetManager ||
+        !session.user.organizationId ||
+        session.user.organizationId !== organizationId
+      ) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      }
     }
 
     // Find all benefit users linked to this parent org
@@ -65,7 +80,7 @@ export async function GET(request: NextRequest) {
     console.error('Error fetching benefit stats:', error)
     return NextResponse.json(
       { error: 'Failed to fetch benefit stats', details: error.message },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }

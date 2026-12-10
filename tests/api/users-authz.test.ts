@@ -36,8 +36,9 @@ const db = prisma as unknown as {
   }
 }
 
-const ADMIN = { isAdmin: true, organizationId: null }
-const CLIENT = { isAdmin: false, organizationId: 'org1' }
+const ADMIN = { isAdmin: true, organizationId: null, canManageUsers: true }
+const CLIENT = { isAdmin: false, organizationId: 'org1', canManageUsers: true }
+const COLLEAGUE = { isAdmin: false, organizationId: 'org1', canManageUsers: false }
 
 const req = (url: string, init?: RequestInit) => new Request(url, init) as any
 const params = (id: string) => ({ params: Promise.resolve({ id }) })
@@ -130,6 +131,19 @@ describe('GET /api/users/[id]', () => {
     const res = await getById(req('http://localhost/api/users/u1'), params('u1'))
     expect(res.status).toBe(200)
   })
+
+  it('never returns the password hash or the benefit activation token', async () => {
+    access.mockResolvedValue(CLIENT)
+    db.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      organizationId: 'org1',
+      email: 'a@b.sk',
+      password: '$2b$12$hash',
+      benefitActivationToken: 'secret-token',
+    })
+    const res = await getById(req('http://localhost/api/users/u1'), params('u1'))
+    expect(await res.json()).toEqual({ id: 'u1', organizationId: 'org1', email: 'a@b.sk' })
+  })
 })
 
 describe('PUT /api/users/[id]', () => {
@@ -186,5 +200,44 @@ describe('DELETE /api/users/[id]', () => {
     )
     expect(res.status).toBe(200)
     expect(db.user.update.mock.calls[0][0].data.deletedAt).toBeInstanceOf(Date)
+  })
+})
+
+describe('user management by an ordinary colleague (not a fleet manager)', () => {
+  it('cannot create a user', async () => {
+    access.mockResolvedValue(COLLEAGUE)
+    const res = await POST(
+      req('http://localhost/api/users', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'x@y.sk' }),
+      }),
+    )
+    expect(res.status).toBe(403)
+    expect(db.user.create).not.toHaveBeenCalled()
+  })
+
+  it('cannot change a colleague, for example reset the owner’s password', async () => {
+    access.mockResolvedValue(COLLEAGUE)
+    db.user.findUnique.mockResolvedValue({ organizationId: 'org1' })
+    const res = await PUT(
+      req('http://localhost/api/users/u1', {
+        method: 'PUT',
+        body: JSON.stringify({ password: 'new-password', isFleetManager: true }),
+      }),
+      params('u1'),
+    )
+    expect(res.status).toBe(403)
+    expect(db.user.update).not.toHaveBeenCalled()
+  })
+
+  it('cannot delete a colleague', async () => {
+    access.mockResolvedValue(COLLEAGUE)
+    db.user.findUnique.mockResolvedValue({ organizationId: 'org1' })
+    const res = await DELETE(
+      req('http://localhost/api/users/u1', { method: 'DELETE' }),
+      params('u1'),
+    )
+    expect(res.status).toBe(403)
+    expect(db.user.update).not.toHaveBeenCalled()
   })
 })
