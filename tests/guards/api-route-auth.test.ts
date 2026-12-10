@@ -14,12 +14,7 @@ const SESSION_CHECK =
 
 const PUBLIC_ROUTES: Record<string, string> = {
   'auth/[...nextauth]': 'next-auth itself',
-  'auth/check-device-trust': 'login flow, before a session exists',
   'auth/forgot-password': 'password reset request, rate limited',
-  'auth/send-2fa': 'login flow, rate limited',
-  'auth/trust-device': 'login flow, rate limited',
-  'auth/trust-device/read': 'login flow, returns only the caller’s own cookie',
-  'auth/verify-2fa': 'login flow, rate limited',
   'auth/verify-reset-token': 'password reset, the token is the secret',
   'user/update-password': 'password reset, the token is the secret',
   'user/check-email': 'always answers ok (no enumeration)',

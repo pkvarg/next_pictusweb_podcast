@@ -34,10 +34,7 @@ export default function LoginPage() {
   const [twoFaCode, setTwoFaCode] = useState('')
   const [verificationToken, setVerificationToken] = useState('')
   const [trustDevice, setTrustDevice] = useState(false)
-  const [pendingUserId, setPendingUserId] = useState('')
-  const [pendingRole, setPendingRole] = useState('')
-  const [pendingProduct, setPendingProduct] = useState('')
-  const [checking2FA, setChecking2FA] = useState(false)
+  const [signingIn, setSigningIn] = useState(false)
   const [resending, setResending] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
 
@@ -48,32 +45,41 @@ export default function LoginPage() {
   const locale = pathname.match(/^\/(en|sk|hu|de)/)?.[1] || 'sk'
 
   useEffect(() => {
-    if (session?.user && !checking2FA) {
+    if (session?.user && !signingIn) {
       window.location.href = destinationFor(
         locale,
         session.user.role,
         (session.user as any).product,
       )
     }
-  }, [session, locale, checking2FA])
+  }, [session, locale, signingIn])
 
-  async function checkDeviceTrust(userId: string): Promise<boolean> {
-    try {
-      const cookieRes = await fetch('/api/auth/trust-device/read')
-      if (!cookieRes.ok) return false
-      const { deviceToken } = await cookieRes.json()
-      if (!deviceToken) return false
+  // The server decides everything: it opens a session only when the password is right and
+  // the second factor (an emailed code or a device trusted earlier) has been checked. When a
+  // code is needed, the sign-in fails with "2FA_REQUIRED:<token>" and no session exists yet.
+  const attemptSignIn = (code?: string) =>
+    signIn('credentials', {
+      username,
+      password,
+      locale,
+      ...(code ? { code, verificationToken } : {}),
+      redirect: false,
+    })
 
-      const res = await fetch('/api/auth/check-device-trust', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, deviceToken }),
-      })
-      const data = await res.json()
-      return data.trusted === true
-    } catch {
-      return false
-    }
+  const goToApp = async () => {
+    const sessionRes = await fetch('/api/auth/session')
+    const sessionData = await sessionRes.json()
+    window.location.href = destinationFor(
+      locale,
+      sessionData?.user?.role || 'client',
+      sessionData?.user?.product,
+    )
+  }
+
+  const secondFactorError = (code?: string | null) => {
+    if (code === '2FA_INVALID') return t('twoFaInvalidCode')
+    if (code === '2FA_TOO_MANY' || code === '2FA_RATE_LIMITED') return t('twoFaTooManyAttempts')
+    return t('loginError')
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -82,58 +88,25 @@ export default function LoginPage() {
     setError('')
 
     try {
-      const result = await signIn('credentials', {
-        username,
-        password,
-        redirect: false,
-      })
+      const result = await attemptSignIn()
 
-      if (result?.error) {
+      if (result?.error?.startsWith('2FA_REQUIRED:')) {
+        setVerificationToken(result.error.slice('2FA_REQUIRED:'.length))
+        setTwoFaCode('')
+        setStep('2fa')
+        return
+      }
+      if (result?.error?.startsWith('2FA_')) {
+        setError(secondFactorError(result.error))
+        return
+      }
+      if (result?.error || !result?.ok) {
         setError(t('invalidCredentials'))
         return
       }
 
-      if (result?.ok) {
-        setChecking2FA(true)
-
-        await new Promise((r) => setTimeout(r, 400))
-        const sessionRes = await fetch('/api/auth/session')
-        const sessionData = await sessionRes.json()
-        const userId = sessionData?.user?.id || ''
-        const role = sessionData?.user?.role || 'client'
-        const product = sessionData?.user?.product
-
-        if (process.env.NEXT_PUBLIC_SKIP_VERIFICATION === 'true') {
-          window.location.href = destinationFor(locale, role, product)
-          return
-        }
-
-        const trusted = await checkDeviceTrust(userId)
-        if (trusted) {
-          window.location.href = destinationFor(locale, role, product)
-          return
-        }
-
-        setPendingUserId(userId)
-        setPendingRole(role)
-        setPendingProduct(product || '')
-
-        await fetch('/api/auth/send-2fa', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: username,
-            locale,
-            ipAddress: '',
-            userAgent: navigator.userAgent,
-          }),
-        }).then(async (r) => {
-          const d = await r.json()
-          if (d.verificationToken) setVerificationToken(d.verificationToken)
-        })
-
-        setStep('2fa')
-      }
+      setSigningIn(true)
+      await goToApp()
     } catch {
       setError(t('loginError'))
     } finally {
@@ -147,33 +120,26 @@ export default function LoginPage() {
     setError('')
 
     try {
-      const res = await fetch('/api/auth/verify-2fa', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          verificationToken,
-          code: twoFaCode,
-          trustDevice,
-          userAgent: navigator.userAgent,
-        }),
-      })
-      const data = await res.json()
+      setSigningIn(true)
+      const result = await attemptSignIn(twoFaCode)
 
-      if (!res.ok) {
-        setError(data.error || t('invalidCredentials'))
+      if (result?.error || !result?.ok) {
+        setSigningIn(false)
+        setError(
+          result?.error?.startsWith('2FA_')
+            ? secondFactorError(result.error)
+            : t('invalidCredentials'),
+        )
         return
       }
 
-      if (trustDevice && data.deviceToken) {
-        await fetch('/api/auth/trust-device', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceToken: data.deviceToken }),
-        })
+      if (trustDevice) {
+        await fetch('/api/auth/trust-device', { method: 'POST' }).catch(() => undefined)
       }
 
-      window.location.href = destinationFor(locale, pendingRole, pendingProduct)
+      await goToApp()
     } catch {
+      setSigningIn(false)
       setError(t('loginError'))
     } finally {
       setIsLoading(false)
@@ -190,20 +156,14 @@ export default function LoginPage() {
     setResending(true)
     setError('')
     try {
-      const res = await fetch('/api/auth/send-2fa', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: username,
-          locale,
-          ipAddress: '',
-          userAgent: navigator.userAgent,
-        }),
-      })
-      const d = await res.json()
-      if (d.verificationToken) setVerificationToken(d.verificationToken)
-      setTwoFaCode('')
-      setResendCooldown(60)
+      const result = await attemptSignIn()
+      if (result?.error?.startsWith('2FA_REQUIRED:')) {
+        setVerificationToken(result.error.slice('2FA_REQUIRED:'.length))
+        setTwoFaCode('')
+        setResendCooldown(60)
+      } else {
+        setError(secondFactorError(result?.error))
+      }
     } catch {
       setError(t('loginError'))
     } finally {
@@ -357,7 +317,6 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => {
                     setStep('credentials')
-                    setChecking2FA(false)
                     setTwoFaCode('')
                     setError('')
                   }}

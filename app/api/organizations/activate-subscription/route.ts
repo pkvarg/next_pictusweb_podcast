@@ -15,6 +15,10 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.organizationId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+    // Changing the plan changes what the organization is charged: fleet managers only.
+    if (!session.user.isFleetManager) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
 
     const body = await request.json()
     const { billingInterval, purchasedVehicles, locale } = body

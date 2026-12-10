@@ -572,6 +572,8 @@
     "twoFaResending": "Sending...",
     "twoFaResendCountdown": "Resend ({seconds}s)",
     "twoFaResend": "Resend verification code",
+    "twoFaInvalidCode": "Incorrect verification code",
+    "twoFaTooManyAttempts": "Too many attempts. Please try again in a while.",
     "twoFaConfirm": "Confirm",
     "twoFaBackToLogin": "← Back to login"
   },

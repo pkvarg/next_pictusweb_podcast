@@ -90,6 +90,7 @@ function GetStartedContent() {
   const [emailCheckLoading, setEmailCheckLoading] = useState(false)
   const [emailAvailable, setEmailAvailable] = useState<boolean | null>(null)
   const [verificationSent, setVerificationSent] = useState(false)
+  const [phoneCodeSentTo, setPhoneCodeSentTo] = useState('')
   const [resendCooldown, setResendCooldown] = useState(0)
   // Non-SK fallback: SMS OTP may not be deliverable to every country, so after a short wait
   // we silently let a non-Slovak registrant continue without a phone code (never surfaced in UI).
@@ -217,16 +218,18 @@ function GetStartedContent() {
     }
   }
 
-  // Send verification codes
-  const sendVerificationCodes = async () => {
+  // Send one verification code: the email one first, the SMS one only after the email has
+  // been confirmed (so an early SMS cannot auto-fill the email code field).
+  const sendVerificationCode = async (channel: 'email' | 'phone') => {
     setLoading(true)
     try {
       const res = await fetch('/api/fleetsync/send-verification', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          channel,
           email: form.email,
-          phoneNumber: smsEnabled ? fullPhoneNumber : undefined,
+          phoneNumber: channel === 'phone' ? fullPhoneNumber : undefined,
           firstName: form.firstName,
           locale: window.location.pathname.split('/')[1] || 'sk',
         }),
@@ -235,8 +238,11 @@ function GetStartedContent() {
         const data = await res.json()
         if (data.emailToken) setEmailToken(data.emailToken)
         if (data.phoneToken) setPhoneToken(data.phoneToken)
-        setVerificationSent(true)
+        if (channel === 'email') setVerificationSent(true)
+        else setPhoneCodeSentTo(fullPhoneNumber)
         setResendCooldown(60)
+      } else {
+        setError(t('verificationSendError'))
       }
     } catch {
       setError(t('verificationSendError'))
@@ -382,7 +388,7 @@ function GetStartedContent() {
     if (STEPS[currentStep] === 'account') {
       setVerifyPhase('email')
       if (!verificationSent) {
-        await sendVerificationCodes()
+        await sendVerificationCode('email')
       }
     }
 
@@ -400,6 +406,9 @@ function GetStartedContent() {
         if (smsEnabled) {
           setVerifyPhase('phone')
           setError('')
+          if (!form.phoneVerified && phoneCodeSentTo !== fullPhoneNumber) {
+            await sendVerificationCode('phone')
+          }
           return
         }
         // non-SK: no phone verification, fall through to the next step
@@ -512,6 +521,8 @@ function GetStartedContent() {
             REQUIRED_FIELDS_MISSING: t('errorRequiredFields'),
             PASSWORD_TOO_SHORT: t('errorPasswordTooShort'),
             EMAIL_ALREADY_EXISTS: t('errorEmailExists'),
+            EMAIL_NOT_VERIFIED: t('errorVerification'),
+            PHONE_NOT_VERIFIED: t('errorVerification'),
           }
           setError(apiErrors[data.error] || t('submitError'))
         }
@@ -556,6 +567,8 @@ function GetStartedContent() {
             REQUIRED_FIELDS_MISSING: t('errorRequiredFields'),
             PASSWORD_TOO_SHORT: t('errorPasswordTooShort'),
             EMAIL_ALREADY_EXISTS: t('errorEmailExists'),
+            EMAIL_NOT_VERIFIED: t('errorVerification'),
+            PHONE_NOT_VERIFIED: t('errorVerification'),
           }
           setError(apiErrors[data.error] || t('submitError'))
         }
@@ -961,7 +974,7 @@ function GetStartedContent() {
                     <input
                       type="text"
                       inputMode="numeric"
-                      autoComplete="one-time-code"
+                      autoComplete="off"
                       maxLength={6}
                       className={`${inputClass} tracking-[0.5em] text-center text-lg font-mono`}
                       value={form.emailCode}
@@ -1013,7 +1026,7 @@ function GetStartedContent() {
             )}
 
             <button
-              onClick={sendVerificationCodes}
+              onClick={() => sendVerificationCode(verifyPhase)}
               disabled={resendCooldown > 0 || loading}
               className="text-pictus-lime hover:text-pictus-lime600 text-sm font-light disabled:text-gray-600 disabled:cursor-not-allowed transition-colors"
             >

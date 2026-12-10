@@ -47,7 +47,9 @@ function decodedPathname(pathname: string): string {
 
 export default async function middleware(req: NextRequest) {
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
-  const isLoggedIn = !!token
+  // A token the session check marked invalid (user deleted, deactivated, password changed)
+  // no longer counts as a login.
+  const isLoggedIn = !!token && !token.invalid
   const userRole = token?.role // Get role from JWT token
   const userProduct = (token?.product as string) || 'FLEETSYNC' // Product dimension (missing = FleetSync)
 

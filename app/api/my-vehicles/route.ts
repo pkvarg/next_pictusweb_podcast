@@ -5,6 +5,8 @@ import prisma from '@/db/db'
 import { checkTierLimit, TierLimitError } from '@/lib/tier-limits'
 import { isAdminSession } from '@/lib/adminGuard'
 import { sameOriginOk } from '@/lib/sameOrigin'
+import { Prisma } from '@prisma/client'
+import { listAccessibleVehicleIds } from '@/lib/carcare/garage'
 
 export async function GET(request: NextRequest) {
   try {
@@ -53,6 +55,17 @@ export async function GET(request: NextRequest) {
       whereClause.organizationId = organizationIdParam
     } else if (!organizationIdParam && organizationId) {
       whereClause.organizationId = organizationId
+    }
+
+    // Garage roles apply here too: a member limited to some vehicles gets only those, and a
+    // user removed from a shared garage gets none.
+    if (!organizationIdParam && session.user.id) {
+      const accessibleIds = await listAccessibleVehicleIds(
+        prisma as unknown as Prisma.TransactionClient,
+        session.user.id,
+        organizationId,
+      )
+      whereClause.id = { in: accessibleIds }
     }
 
     const vehicles = await prisma.myVehicle.findMany({

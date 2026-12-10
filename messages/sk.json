@@ -572,6 +572,8 @@
     "twoFaResending": "Odosielam...",
     "twoFaResendCountdown": "Odoslať znova ({seconds}s)",
     "twoFaResend": "Odoslať overovací kód znova",
+    "twoFaInvalidCode": "Nesprávny overovací kód",
+    "twoFaTooManyAttempts": "Príliš veľa pokusov. Skúste to prosím o chvíľu znova.",
     "twoFaConfirm": "Potvrdiť",
     "twoFaBackToLogin": "← Späť na prihlásenie"
   },

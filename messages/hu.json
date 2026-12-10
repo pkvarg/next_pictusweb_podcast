@@ -572,6 +572,8 @@
     "twoFaResending": "Küldés...",
     "twoFaResendCountdown": "Újraküldés ({seconds}mp)",
     "twoFaResend": "Ellenőrző kód újraküldése",
+    "twoFaInvalidCode": "Helytelen ellenőrző kód",
+    "twoFaTooManyAttempts": "Túl sok próbálkozás. Kérjük, próbálja újra később.",
     "twoFaConfirm": "Megerősítés",
     "twoFaBackToLogin": "← Vissza a bejelentkezéshez"
   },

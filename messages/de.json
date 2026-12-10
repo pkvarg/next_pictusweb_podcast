@@ -572,6 +572,8 @@
     "twoFaResending": "Wird gesendet...",
     "twoFaResendCountdown": "Erneut senden ({seconds}s)",
     "twoFaResend": "Bestätigungscode erneut senden",
+    "twoFaInvalidCode": "Falscher Bestätigungscode",
+    "twoFaTooManyAttempts": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
     "twoFaConfirm": "Bestätigen",
     "twoFaBackToLogin": "← Zurück zur Anmeldung"
   },

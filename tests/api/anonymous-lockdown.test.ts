@@ -15,6 +15,9 @@ vi.mock('@/lib/tier-limits', () => ({
   checkTierLimit: vi.fn(),
   TierLimitError: class TierLimitError extends Error {},
 }))
+vi.mock('@/lib/carcare/garage', () => ({
+  listAccessibleVehicleIds: vi.fn().mockResolvedValue(['v1', 'v2']),
+}))
 vi.mock('@/lib/notificationLimits', () => ({ resolveNotificationLimit: vi.fn(() => 0) }))
 vi.mock('@/lib/organization-delete', () => ({
   softDeleteOrganization: vi.fn(),
@@ -236,7 +239,9 @@ describe('GET /api/my-vehicles', () => {
       await listVehicles(req(`/api/my-vehicles?organizationId=${organizationId}`))
 
       expect(db.myVehicle.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { deletedAt: null, organizationId: 'own-org' } }),
+        expect.objectContaining({
+          where: { deletedAt: null, organizationId: 'own-org', id: { in: ['v1', 'v2'] } },
+        }),
       )
     },
   )

@@ -10,7 +10,7 @@ async function getSessionUser() {
   if (!session?.user?.id) return null
   return prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, organizationId: true, role: true },
+    select: { id: true, organizationId: true, role: true, phoneNumber: true },
   })
 }
 
@@ -82,11 +82,14 @@ export async function PATCH(request: NextRequest) {
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : undefined)
 
   if (account) {
-    const accountData: Record<string, string | null> = {}
+    const accountData: Record<string, string | Date | null> = {}
     if (account.firstName !== undefined) accountData.firstName = str(account.firstName) || null
     if (account.lastName !== undefined) accountData.lastName = str(account.lastName) || null
-    if (account.phoneNumber !== undefined)
-      accountData.phoneNumber = toE164(str(account.phoneNumber))
+    if (account.phoneNumber !== undefined) {
+      const phoneNumber = toE164(str(account.phoneNumber))
+      accountData.phoneNumber = phoneNumber
+      if (phoneNumber !== user.phoneNumber) accountData.phoneVerified = null
+    }
     if (Object.keys(accountData).length > 0) {
       await prisma.user.update({ where: { id: user.id }, data: accountData })
     }

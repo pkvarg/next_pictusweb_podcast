@@ -3,9 +3,19 @@ import { toE164 } from '@/lib/phone'
 import prisma from '@/db/db'
 import bcrypt from 'bcryptjs'
 import { stripe, getStripePriceId } from '@/lib/stripe'
+import { signupVerification } from '@/lib/contactVerification'
+import { rateLimit, rateLimitResponse, getClientIP } from '@/lib/rateLimit'
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIP(request.headers)
+    const ipLimit = rateLimit({
+      key: `create_checkout:${ip}`,
+      maxAttempts: 10,
+      windowMs: 60 * 60 * 1000,
+    })
+    if (!ipLimit.success) return rateLimitResponse(ipLimit.retryAfterMs)
+
     const body = await request.json()
     const {
       organizationName,
@@ -63,6 +73,13 @@ export async function POST(request: NextRequest) {
 
     const normalizedPhone = toE164(phoneNumber)
 
+    // Checked before anything is written: without a confirmed email nobody can replace
+    // another person's pending signup or reserve their address.
+    const verification = await signupVerification(email, phoneNumber, normalizedPhone)
+    if (!verification.ok) {
+      return NextResponse.json({ error: verification.error }, { status: 403 })
+    }
+
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10)
 
@@ -89,7 +106,7 @@ export async function POST(request: NextRequest) {
         password: hashedPassword,
         phoneNumber: normalizedPhone || null,
         emailVerified: true,
-        phoneVerified: true,
+        phoneVerified: verification.phoneVerified,
         gdprAccepted: true,
         termsAccepted: true,
         gdprAcceptedAt: new Date(),
@@ -141,7 +158,7 @@ export async function POST(request: NextRequest) {
         error: 'Failed to create checkout session',
         details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }

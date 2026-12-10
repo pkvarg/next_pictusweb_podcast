@@ -34,12 +34,22 @@ export async function resolveCarCareSession(): Promise<CarCareSession | null> {
   })
 
   let garageRole: 'OWNER' | 'MEMBER' | 'VIEWER' = 'OWNER'
+  let removedFromHomeGarage = false
   if (memberships.length > 0) {
     const own = memberships.find((m) => m.organizationId === user.organizationId)
     const active = own ?? memberships[0]
     organizationId = active.organizationId
     garageRole = active.role
+  } else if (user.organizationId && user.role !== 'ADMIN') {
+    // No membership anywhere. That means "owner" only while the home organization has never
+    // shared its garage (legacy single-org accounts). Once it has members, a user without a
+    // membership was removed from it (or never added) and has no garage at all.
+    const sharedGarage = await prisma.garageMembership.count({
+      where: { organizationId: user.organizationId },
+    })
+    if (sharedGarage > 0) removedFromHomeGarage = true
   }
+  if (removedFromHomeGarage) organizationId = null
 
   const preferred = (await cookies()).get(ACTIVE_GARAGE_COOKIE)?.value
   if (preferred) {
@@ -47,7 +57,11 @@ export async function resolveCarCareSession(): Promise<CarCareSession | null> {
     if (pm) {
       organizationId = preferred
       garageRole = pm.role
-    } else if (preferred === user.organizationId && memberships.length === 0) {
+    } else if (
+      preferred === user.organizationId &&
+      memberships.length === 0 &&
+      !removedFromHomeGarage
+    ) {
       organizationId = preferred
       garageRole = 'OWNER'
     }

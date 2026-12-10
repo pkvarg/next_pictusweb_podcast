@@ -4,12 +4,17 @@ import prisma from '@/db/db'
 import bcrypt from 'bcryptjs'
 import { rateLimit, rateLimitResponse, getClientIP } from '@/lib/rateLimit'
 import { postToHono } from '@/lib/honoClient'
+import { signupVerification } from '@/lib/contactVerification'
 
 export async function POST(request: NextRequest) {
   try {
     // Rate limit: 3 per IP per hour
     const ip = getClientIP(request.headers)
-    const ipLimit = rateLimit({ key: `onboard_free:${ip}`, maxAttempts: 3, windowMs: 60 * 60 * 1000 })
+    const ipLimit = rateLimit({
+      key: `onboard_free:${ip}`,
+      maxAttempts: 3,
+      windowMs: 60 * 60 * 1000,
+    })
     if (!ipLimit.success) return rateLimitResponse(ipLimit.retryAfterMs)
 
     const body = await request.json()
@@ -33,10 +38,7 @@ export async function POST(request: NextRequest) {
 
     // Validate required fields
     if (!organizationName || !firstName || !lastName || !email || !password) {
-      return NextResponse.json(
-        { error: 'REQUIRED_FIELDS_MISSING' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'REQUIRED_FIELDS_MISSING' }, { status: 400 })
     }
 
     if (password.length < 8) {
@@ -51,6 +53,11 @@ export async function POST(request: NextRequest) {
 
     if (existingUser) {
       return NextResponse.json({ error: 'EMAIL_ALREADY_EXISTS' }, { status: 400 })
+    }
+
+    const verification = await signupVerification(email, rawPhone, phoneNumber)
+    if (!verification.ok) {
+      return NextResponse.json({ error: verification.error }, { status: 403 })
     }
 
     // Find the FREE tier
@@ -100,7 +107,7 @@ export async function POST(request: NextRequest) {
           isFleetManager: true,
           loginProvider: 'credentials',
           emailVerified: new Date(),
-          phoneVerified: new Date(),
+          phoneVerified: verification.phoneVerified ? new Date() : null,
         },
         select: {
           id: true,
@@ -129,7 +136,7 @@ export async function POST(request: NextRequest) {
         user: result.user,
         message: 'Account created successfully',
       },
-      { status: 201 }
+      { status: 201 },
     )
   } catch (error) {
     console.error('Free onboarding error:', error)
@@ -138,7 +145,7 @@ export async function POST(request: NextRequest) {
         error: 'Failed to create account',
         details: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }

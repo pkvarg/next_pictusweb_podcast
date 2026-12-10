@@ -104,7 +104,7 @@ export async function completePaidOnboarding(
             isFleetManager: true,
             loginProvider: 'credentials',
             emailVerified: new Date(),
-            phoneVerified: new Date(),
+            phoneVerified: pending.phoneVerified ? new Date() : null,
           },
         })
         userId = user.id

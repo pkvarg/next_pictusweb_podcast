@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import db from '@/db/db'
 import { recordViolation } from '@/lib/ipReputation'
 import { checkIPBan } from '@/lib/checkIPBan'
-import { getClientIP } from '@/lib/rateLimit'
+import { getClientIP, rateLimit, rateLimitResponse } from '@/lib/rateLimit'
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,6 +18,13 @@ export async function POST(request: NextRequest) {
         { status: 403 },
       )
     }
+
+    const limit = rateLimit({
+      key: `bot_log:${getClientIP(request.headers)}`,
+      maxAttempts: 10,
+      windowMs: 60 * 60 * 1000,
+    })
+    if (!limit.success) return rateLimitResponse(limit.retryAfterMs)
 
     const body = await request.json()
 

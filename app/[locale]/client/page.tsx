@@ -281,9 +281,12 @@ const ClientZone = () => {
       setOldPassword('')
       setNewPassword('')
       setConfirmPassword('')
+      // The new password ends every session opened with the old one, this one included:
+      // show the confirmation, then go to the login page instead of failing on the next click.
       setTimeout(() => {
         setShowPasswordChange(false)
         setPasswordChangeSuccess('')
+        signOut({ callbackUrl: `/${locale}/auth/login` })
       }, 3000)
     } catch (error) {
       console.error('Password change error:', error)
