@@ -21,6 +21,7 @@ export async function GET() {
     channel: 'IN_APP' as const,
     status: 'SENT' as const,
     dismissedAt: null,
+    recurringEvent: { deletedAt: null },
   }
 
   const [deliveries, unread] = await Promise.all([

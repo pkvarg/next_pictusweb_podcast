@@ -20,7 +20,10 @@ export async function GET(request: NextRequest) {
     if (ids.length === 0) return []
 
     const openStatuses = ['UPCOMING', 'ACTION_REQUIRED', 'ARRANGED'] as const
-    const where: Record<string, unknown> = { vehicleId: { in: ids } }
+    const where: Record<string, unknown> = {
+      vehicleId: { in: ids },
+      recurringEvent: { deletedAt: null },
+    }
     if (statusFilter) where.status = statusFilter
     else if (!includeCompleted) where.status = { in: openStatuses }
 

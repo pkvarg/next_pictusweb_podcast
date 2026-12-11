@@ -37,7 +37,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     }
 
     const open = await tx.eventOccurrence.findMany({
-      where: { vehicleId: id, status: { in: ['UPCOMING', 'ACTION_REQUIRED', 'ARRANGED'] } },
+      where: {
+        vehicleId: id,
+        status: { in: ['UPCOMING', 'ACTION_REQUIRED', 'ARRANGED'] },
+        recurringEvent: { deletedAt: null },
+      },
       include: occInclude,
       orderBy: { dueDate: 'asc' },
     })

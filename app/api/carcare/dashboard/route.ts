@@ -42,6 +42,7 @@ export async function GET() {
       where: {
         vehicleId: { in: vehicleIds },
         status: { in: ['UPCOMING', 'ACTION_REQUIRED', 'ARRANGED'] },
+        recurringEvent: { deletedAt: null },
       },
       include: occInclude,
       orderBy: { dueDate: 'asc' },

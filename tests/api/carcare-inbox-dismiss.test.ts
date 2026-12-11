@@ -80,11 +80,12 @@ describe('dismissed notifications', () => {
   it('are left out of the inbox list and the unread count', async () => {
     await GET()
 
+    const listed = { ...ownSent, recurringEvent: { deletedAt: null } }
     expect(db.notificationDelivery.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: ownSent }),
+      expect.objectContaining({ where: listed }),
     )
     expect(db.notificationDelivery.count).toHaveBeenCalledWith({
-      where: { ...ownSent, readAt: null },
+      where: { ...listed, readAt: null },
     })
   })
 
