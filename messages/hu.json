@@ -1512,6 +1512,33 @@
       "dayNoEvents": "Nincs esemény ezen a napon."
     },
     "vehicle": {
+      "fields": {
+        "color": "Szín",
+        "bodyType": "Karosszéria",
+        "vehicleKind": "Jármű fajtája",
+        "category": "Kategória",
+        "gearbox": "Sebességváltó",
+        "engineCcm": "Hengerűrtartalom",
+        "powerKw": "Teljesítmény",
+        "seats": "Ülések száma",
+        "doors": "Ajtók száma",
+        "maxWeightKg": "Megengedett legnagyobb össztömeg",
+        "firstRegistrationYear": "Első nyilvántartásba vétel éve",
+        "tyreSize": "Gumiabroncs mérete"
+      },
+      "register": {
+        "load": "Adatok betöltése rendszám alapján",
+        "fill": "Adatok kiegészítése a nyilvántartásból",
+        "loaded": "A nyilvántartás adatai kitöltve.",
+        "filled": "{count, plural, one {# adat} other {# adat}} kiegészítve a nyilvántartásból.",
+        "nothingNew": "A nyilvántartásban nincs olyan adat, ami itt hiányzik.",
+        "not_found": "Ezt a rendszámot nem találtuk a nyilvántartásban. Töltse ki az adatokat kézzel.",
+        "unavailable": "A nyilvántartás most nem érhető el. Próbálja később, vagy töltse ki az adatokat kézzel.",
+        "quota": "A havi lekérdezések száma elfogyott. Töltse ki az adatokat kézzel.",
+        "unsupported_country": "A lekérdezés csak Szlovákiában nyilvántartott járművekre működik.",
+        "choose": "Ehhez a rendszámhoz több járművet találtunk. Válassza ki a sajátját.",
+        "source": "Forrás: overenie.digital. Az adatok tájékoztató jellegűek, kérjük, ellenőrizze őket."
+      },
       "mileageEmpty": "Nincs adat",
       "mileageAt": "{date}-i állapot",
       "mileageRecord": "Km-állás rögzítése",

@@ -24,6 +24,14 @@ import { uploadVehicleImage } from '@/lib/carcare/vehicleImage'
 import AddExpenseModal, { type VehicleOption } from './AddExpenseModal'
 import { formatDate, formatDateTime } from '@/lib/carcare/datetime'
 import AddEventModal from './AddEventModal'
+import VehicleRegisterFill from './VehicleRegisterFill'
+import {
+  VEHICLE_EXTRA_FIELD_ORDER,
+  VEHICLE_FIELD_UNITS,
+  isVehicleNumberField,
+  type VehicleExtraField,
+  type VehicleExtras,
+} from '@/lib/carcare/vehicleFields'
 
 type Tr = (key: string, values?: Record<string, string | number>) => string
 
@@ -69,7 +77,7 @@ export interface VehicleDetailData {
     vin: string | null
     note: string | null
     image: string | null
-  }
+  } & VehicleExtras
   occurrences: VdOccurrence[]
   history: VdHistory[]
   costThisYear: number
@@ -195,6 +203,12 @@ export default function CarCareVehicleDetailView({
     powertrain: vehicle.powertrain ?? '',
     vin: vehicle.vin ?? '',
     country: vehicle.country ?? '',
+    ...(Object.fromEntries(
+      VEHICLE_EXTRA_FIELD_ORDER.map((key) => [
+        key,
+        vehicle[key] != null ? String(vehicle[key]) : '',
+      ]),
+    ) as Record<VehicleExtraField, string>),
   })
   const [editing, setEditing] = useState(false)
   const [savingDetails, setSavingDetails] = useState(false)
@@ -229,6 +243,13 @@ export default function CarCareVehicleDetailView({
           powertrain: form.powertrain || null,
           vin: form.vin.trim() || null,
           country: form.country.trim() || null,
+          ...Object.fromEntries(
+            VEHICLE_EXTRA_FIELD_ORDER.map((key) => {
+              const value = form[key].trim()
+              if (!value) return [key, null]
+              return [key, isVehicleNumberField(key) ? Number(value) : value]
+            }),
+          ),
         }),
       })
       if (!res.ok) throw new Error('save failed')
@@ -327,6 +348,14 @@ export default function CarCareVehicleDetailView({
       : null,
     vehicle.vin ? { label: 'VIN', value: vehicle.vin } : null,
     vehicle.country ? { label: t('vehicle.country'), value: vehicle.country } : null,
+    ...VEHICLE_EXTRA_FIELD_ORDER.map((key) =>
+      vehicle[key] != null && vehicle[key] !== ''
+        ? {
+            label: t(`vehicle.fields.${key}`),
+            value: [vehicle[key], VEHICLE_FIELD_UNITS[key]].filter(Boolean).join(' '),
+          }
+        : null,
+    ),
   ].filter((x): x is { label: string; value: string } => x != null)
 
   return (
@@ -737,13 +766,19 @@ export default function CarCareVehicleDetailView({
               <h2 className="text-xl font-bold">{t('vehicle.details')}</h2>
               {canModify && !editing && (
                 <button
-                  onClick={() => setEditing(true)}
+                  onClick={() => {
+                    setForm(formFromVehicle())
+                    setEditing(true)
+                  }}
                   className="inline-flex items-center gap-1.5 text-sm text-pictus-lime hover:text-pictus-lime600"
                 >
                   <Pencil className="w-4 h-4" /> {t('vehicle.edit')}
                 </button>
               )}
             </div>
+            {canModify && !editing && (
+              <VehicleRegisterFill vehicleId={vehicle.id} onFilled={() => reload?.()} />
+            )}
             <div className="bg-pictus-onyx900 rounded-2xl p-4 border border-white/[0.06]">
               {editing ? (
                 <div className="space-y-4">
@@ -821,6 +856,23 @@ export default function CarCareVehicleDetailView({
                       value={form.vin}
                       onChange={(e) => setField('vin', e.target.value)}
                     />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {VEHICLE_EXTRA_FIELD_ORDER.map((key) => (
+                      <div key={key} className={key === 'vehicleKind' ? 'col-span-2' : undefined}>
+                        <label className={fieldLabelCls}>
+                          {t(`vehicle.fields.${key}`)}
+                          {VEHICLE_FIELD_UNITS[key] ? ` (${VEHICLE_FIELD_UNITS[key]})` : ''}
+                        </label>
+                        <input
+                          type={isVehicleNumberField(key) ? 'number' : 'text'}
+                          inputMode={isVehicleNumberField(key) ? 'numeric' : undefined}
+                          className={fieldCls}
+                          value={form[key]}
+                          onChange={(e) => setField(key, e.target.value)}
+                        />
+                      </div>
+                    ))}
                   </div>
                   {detailsError && <p className="text-sm text-red-400">{detailsError}</p>}
                   <div className="flex gap-2 justify-end pt-1">

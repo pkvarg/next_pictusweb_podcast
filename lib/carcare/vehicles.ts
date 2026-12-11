@@ -1,7 +1,9 @@
 import { Prisma, Powertrain } from '@prisma/client'
 import { assertVehicleCapacity } from './limits'
+import { sanitizeVehicleExtras, type VehicleExtras } from './vehicleFields'
 
-export interface VehicleInput {
+export interface VehicleInput extends VehicleExtras {
+  registerChecked?: boolean
   registration: string
   type?: string
   nickname?: string | null
@@ -40,6 +42,8 @@ export async function createVehicle(
       year: input.year ?? null,
       image: input.image ?? null,
       note: input.note ?? null,
+      ...sanitizeVehicleExtras(input),
+      registerCheckedAt: input.registerChecked === true ? new Date() : null,
     },
   })
 }

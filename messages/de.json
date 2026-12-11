@@ -1512,6 +1512,33 @@
       "dayNoEvents": "Keine Termine an diesem Tag."
     },
     "vehicle": {
+      "fields": {
+        "color": "Farbe",
+        "bodyType": "Karosserie",
+        "vehicleKind": "Fahrzeugart",
+        "category": "Kategorie",
+        "gearbox": "Getriebe",
+        "engineCcm": "Hubraum",
+        "powerKw": "Leistung",
+        "seats": "Sitzplätze",
+        "doors": "Türen",
+        "maxWeightKg": "Zulässiges Gesamtgewicht",
+        "firstRegistrationYear": "Jahr der Erstzulassung",
+        "tyreSize": "Reifengröße"
+      },
+      "register": {
+        "load": "Daten über das Kennzeichen laden",
+        "fill": "Daten aus dem Register ergänzen",
+        "loaded": "Die Daten aus dem Register sind ergänzt.",
+        "filled": "{count, plural, one {# Angabe} other {# Angaben}} aus dem Register ergänzt.",
+        "nothingNew": "Im Register steht nichts, was hier fehlt.",
+        "not_found": "Dieses Kennzeichen haben wir im Register nicht gefunden. Bitte füllen Sie die Daten von Hand aus.",
+        "unavailable": "Das Register ist gerade nicht erreichbar. Versuchen Sie es später oder füllen Sie die Daten von Hand aus.",
+        "quota": "Die monatliche Anzahl der Registerabfragen ist aufgebraucht. Bitte füllen Sie die Daten von Hand aus.",
+        "unsupported_country": "Die Registerabfrage funktioniert nur für in der Slowakei zugelassene Fahrzeuge.",
+        "choose": "Zu diesem Kennzeichen haben wir mehrere Fahrzeuge gefunden. Wählen Sie Ihres aus.",
+        "source": "Quelle: overenie.digital. Die Daten sind informativ, bitte prüfen Sie sie."
+      },
       "mileageEmpty": "Kein Eintrag",
       "mileageAt": "Stand {date}",
       "mileageRecord": "Kilometerstand eintragen",

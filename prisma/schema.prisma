@@ -191,30 +191,43 @@ model ConfirmationLog {
 }
 
 model MyVehicle {
-  id                   String             @id @default(uuid())
-  organizationId       String             @map("organization_id")
-  organizationRelation Organization       @relation(fields: [organizationId], references: [id])
-  type                 String             @db.VarChar(100)
-  registration         String             @db.VarChar(20)
-  nickname             String?            @db.VarChar(100)
-  make                 String?            @db.VarChar(60)
-  model                String?            @db.VarChar(60)
-  powertrain           Powertrain?
-  country              String?            @db.VarChar(2)
-  vin                  String?            @db.VarChar(20)
-  year                 Int?
-  image                String?
-  note                 String?            @db.Text
-  createdAt            DateTime           @default(now()) @map("created_at")
-  updatedAt            DateTime           @updatedAt @map("updated_at")
-  deletedAt            DateTime?          @map("deleted_at")
-  userId               String             @map("user_id")
-  user                 User               @relation(fields: [userId], references: [id])
-  expenses             MyVehicleExpense[]
-  mileageRecords       MyVehicleMileage[]
-  recurringEvents      RecurringEvent[]
-  eventOccurrences     EventOccurrence[]
-  vehicleAccess        VehicleAccess[]
+  id                    String             @id @default(uuid())
+  organizationId        String             @map("organization_id")
+  organizationRelation  Organization       @relation(fields: [organizationId], references: [id])
+  type                  String             @db.VarChar(100)
+  registration          String             @db.VarChar(20)
+  nickname              String?            @db.VarChar(100)
+  make                  String?            @db.VarChar(60)
+  model                 String?            @db.VarChar(60)
+  powertrain            Powertrain?
+  country               String?            @db.VarChar(2)
+  vin                   String?            @db.VarChar(20)
+  year                  Int?
+  firstRegistrationYear Int?               @map("first_registration_year")
+  color                 String?            @db.VarChar(60)
+  bodyType              String?            @map("body_type") @db.VarChar(80)
+  vehicleKind           String?            @map("vehicle_kind") @db.VarChar(160)
+  category              String?            @db.VarChar(10)
+  gearbox               String?            @db.VarChar(40)
+  engineCcm             Int?               @map("engine_ccm")
+  powerKw               Int?               @map("power_kw")
+  seats                 Int?
+  doors                 Int?
+  maxWeightKg           Int?               @map("max_weight_kg")
+  tyreSize              String?            @map("tyre_size") @db.VarChar(40)
+  registerCheckedAt     DateTime?          @map("register_checked_at")
+  image                 String?
+  note                  String?            @db.Text
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @updatedAt @map("updated_at")
+  deletedAt             DateTime?          @map("deleted_at")
+  userId                String             @map("user_id")
+  user                  User               @relation(fields: [userId], references: [id])
+  expenses              MyVehicleExpense[]
+  mileageRecords        MyVehicleMileage[]
+  recurringEvents       RecurringEvent[]
+  eventOccurrences      EventOccurrence[]
+  vehicleAccess         VehicleAccess[]
 
   @@index([userId])
   @@index([organizationId])
@@ -326,10 +339,10 @@ model Organization {
   notificationsBlocked    Boolean   @default(false) @map("notifications_blocked")
 
   // Org-level limit overrides (fallback to tier if null)
-  usersLimit          Int?    @map("users_limit")
-  vehiclesLimit       Int?    @map("vehicles_limit")
-  notificationsLimit  Int?    @map("notifications_limit")
-  purchasedVehicles   Int?    @map("purchased_vehicles")
+  usersLimit         Int? @map("users_limit")
+  vehiclesLimit      Int? @map("vehicles_limit")
+  notificationsLimit Int? @map("notifications_limit")
+  purchasedVehicles  Int? @map("purchased_vehicles")
 
   // Stripe billing
   stripeCustomerId         String?   @unique @map("stripe_customer_id") @db.VarChar(100)

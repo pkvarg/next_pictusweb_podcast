@@ -1512,6 +1512,33 @@
       "dayNoEvents": "Žiadne udalosti v tento deň."
     },
     "vehicle": {
+      "fields": {
+        "color": "Farba",
+        "bodyType": "Karoséria",
+        "vehicleKind": "Druh vozidla",
+        "category": "Kategória",
+        "gearbox": "Prevodovka",
+        "engineCcm": "Objem motora",
+        "powerKw": "Výkon",
+        "seats": "Počet miest",
+        "doors": "Počet dverí",
+        "maxWeightKg": "Najväčšia prípustná hmotnosť",
+        "firstRegistrationYear": "Rok prvej evidencie",
+        "tyreSize": "Rozmer pneumatík"
+      },
+      "register": {
+        "load": "Načítať údaje podľa ŠPZ",
+        "fill": "Doplniť údaje z registra",
+        "loaded": "Údaje z registra sú doplnené.",
+        "filled": "{count, plural, one {Doplnený # údaj} few {Doplnené # údaje} other {Doplnených # údajov}} z registra.",
+        "nothingNew": "V registri nie je nič, čo by tu chýbalo.",
+        "not_found": "Túto ŠPZ sme v registri nenašli. Údaje vyplňte ručne.",
+        "unavailable": "Register je teraz nedostupný. Skúste to neskôr alebo údaje vyplňte ručne.",
+        "quota": "Mesačný počet vyhľadaní v registri je vyčerpaný. Údaje vyplňte ručne.",
+        "unsupported_country": "Vyhľadanie v registri funguje len pre vozidlá evidované na Slovensku.",
+        "choose": "K tejto ŠPZ sme našli viac vozidiel. Vyberte to svoje.",
+        "source": "Zdroj: overenie.digital. Údaje sú informatívne, skontrolujte ich."
+      },
       "mileageEmpty": "Bez záznamu",
       "mileageAt": "k {date}",
       "mileageRecord": "Zapísať stav km",

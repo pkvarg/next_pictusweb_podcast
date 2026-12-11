@@ -6,6 +6,11 @@ import { resolveCarCareSession } from '@/lib/carcare/apiAuth'
 import { canAccessVehicle, canModifyVehicle } from '@/lib/carcare/garage'
 import { latestVehicleMileage, suggestTemplatesForVehicle } from '@/lib/carcare/vehicles'
 import { computePlannedDeliveries } from '@/lib/carcare/scheduler'
+import {
+  VEHICLE_EXTRA_FIELD_KEYS,
+  sanitizeVehicleExtras,
+  type VehicleExtras,
+} from '@/lib/carcare/vehicleFields'
 
 // GET /api/carcare/vehicles/[id]
 // Full detail for a single vehicle: spec, open events, recent history,
@@ -193,6 +198,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       vin: vehicle.vin,
       note: vehicle.note,
       image: vehicle.image,
+      registerCheckedAt: vehicle.registerCheckedAt,
+      ...Object.fromEntries(VEHICLE_EXTRA_FIELD_KEYS.map((key) => [key, vehicle[key]])),
     },
     occurrences: open.map((o) => ({
       id: o.id,
@@ -257,7 +264,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     powertrain?: string | null
     vin?: string | null
     country?: string | null
-  }
+  } & VehicleExtras
 
   const str = (v: unknown, max: number) =>
     typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null
@@ -267,7 +274,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!vehicle) return 'not-found'
     if (!(await canModifyVehicle(tx, session.userId, id))) return 'forbidden'
 
-    const data: Record<string, unknown> = {}
+    const data: Record<string, unknown> = { ...sanitizeVehicleExtras(body) }
     if ('image' in body) data.image = str(body.image, 500)
     if ('registration' in body) {
       const reg = str(body.registration, 20)

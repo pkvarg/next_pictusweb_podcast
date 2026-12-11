@@ -1512,6 +1512,33 @@
       "dayNoEvents": "No events on this day."
     },
     "vehicle": {
+      "fields": {
+        "color": "Colour",
+        "bodyType": "Body type",
+        "vehicleKind": "Vehicle kind",
+        "category": "Category",
+        "gearbox": "Gearbox",
+        "engineCcm": "Engine size",
+        "powerKw": "Power",
+        "seats": "Seats",
+        "doors": "Doors",
+        "maxWeightKg": "Maximum permitted weight",
+        "firstRegistrationYear": "Year of first registration",
+        "tyreSize": "Tyre size"
+      },
+      "register": {
+        "load": "Load details by plate",
+        "fill": "Fill in details from the register",
+        "loaded": "Details from the register are filled in.",
+        "filled": "{count, plural, one {# detail} other {# details}} filled in from the register.",
+        "nothingNew": "The register has nothing that is missing here.",
+        "not_found": "We did not find this plate in the register. Fill in the details by hand.",
+        "unavailable": "The register is unavailable right now. Try later or fill in the details by hand.",
+        "quota": "The monthly number of register lookups is used up. Fill in the details by hand.",
+        "unsupported_country": "The register lookup works only for vehicles registered in Slovakia.",
+        "choose": "We found more than one vehicle for this plate. Pick yours.",
+        "source": "Source: overenie.digital. The data is informational, please check it."
+      },
       "mileageEmpty": "No record",
       "mileageAt": "as of {date}",
       "mileageRecord": "Record odometer",
