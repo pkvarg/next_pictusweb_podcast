@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useSession } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
+import CountrySelect from '@/app/components/CountrySelect'
+import { normalizeCountryCode } from '@/lib/country'
 import { Link, useRouter } from '@/i18n/routing'
 import { ArrowLeft, Loader2, Save, CheckCircle, AlertCircle } from 'lucide-react'
 
@@ -77,7 +79,8 @@ export default function ClientSettingsPage() {
       if (!res.ok) throw new Error('load failed')
       const data = await res.json()
       setAccount(withoutNulls(emptyAccount, data.account))
-      setOrg(withoutNulls(emptyOrg, data.organization))
+      const loadedOrg = withoutNulls(emptyOrg, data.organization)
+      setOrg({ ...loadedOrg, country: normalizeCountryCode(loadedOrg.country) ?? '' })
       setCanEditOrg(Boolean(data.canEditOrg))
     } catch {
       setError(t('settingsLoadError'))
@@ -244,10 +247,11 @@ export default function ClientSettingsPage() {
             </div>
             <div>
               <label className={labelClass}>{t('country')}</label>
-              <input
+              <CountrySelect
                 className={inputClass}
                 value={org.country}
-                onChange={(e) => setOrgField('country', e.target.value)}
+                onChange={(code) => setOrgField('country', code)}
+                allowEmpty={!org.country}
               />
             </div>
             <div>

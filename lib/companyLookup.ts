@@ -20,6 +20,7 @@ interface RpoAddress extends Dated {
   buildingNumber?: string
   postalCodes?: string[]
   municipality?: { value?: string }
+  country?: { code?: string }
 }
 
 interface RpoEntity {
@@ -38,6 +39,7 @@ const RPO_MAX_WAITING = 4
 const CACHE_TTL_MS = 60 * 60 * 1000
 const CACHE_MAX_ENTRIES = 500
 const MAX_SUGGESTIONS = 8
+const SLOVAKIA_CODE = '703'
 
 export const MIN_NAME_QUERY_LENGTH = 3
 
@@ -127,7 +129,9 @@ export function toCompanyMatch(entity: RpoEntity): CompanyMatch | null {
   const name = current(entity.fullNames)?.value?.trim()
   const ico = current(entity.identifiers)?.value?.trim()
   if (!name || !ico) return null
-  const address = current(entity.addresses)
+  const registered = current(entity.addresses)
+  const abroad = registered?.country?.code != null && registered.country.code !== SLOVAKIA_CODE
+  const address = abroad ? undefined : registered
   return {
     name,
     ico,

@@ -90,6 +90,20 @@ describe('company lookup', () => {
     expect(toCompanyMatch(soleTrader)?.street).toBe('Jánošíkova 255/1')
   })
 
+  it('leaves the address empty when the registered seat is abroad', () => {
+    const abroad = {
+      ...soleTrader,
+      addresses: [{ ...soleTrader.addresses[0], country: { code: '203' } }],
+    }
+    const atHome = {
+      ...soleTrader,
+      addresses: [{ ...soleTrader.addresses[0], country: { code: '703' } }],
+    }
+
+    expect(toCompanyMatch(abroad)).toMatchObject({ street: '', postalCode: '', city: '' })
+    expect(toCompanyMatch(atHome)?.city).toBe('Žilina')
+  })
+
   it('skips an entity without a current name or IČO', () => {
     expect(toCompanyMatch({ identifiers: [], fullNames: [] })).toBeNull()
   })

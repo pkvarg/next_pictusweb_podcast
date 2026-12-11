@@ -1,3 +1,4 @@
+import { normalizeCountryCode } from '@/lib/country'
 import { NextRequest, NextResponse } from 'next/server'
 import { toE164 } from '@/lib/phone'
 import { getServerSession } from 'next-auth'
@@ -81,6 +82,11 @@ export async function PATCH(request: NextRequest) {
 
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : undefined)
 
+  const submittedCountry = str(organization?.country)
+  if (submittedCountry && !normalizeCountryCode(submittedCountry)) {
+    return NextResponse.json({ error: 'INVALID_COUNTRY' }, { status: 400 })
+  }
+
   if (account) {
     const accountData: Record<string, string | Date | null> = {}
     if (account.firstName !== undefined) accountData.firstName = str(account.firstName) || null
@@ -110,7 +116,9 @@ export async function PATCH(request: NextRequest) {
     for (const f of orgFields) {
       if (organization[f] === undefined) continue
       const v = str(organization[f])
-      if (f === 'name') {
+      if (f === 'country') {
+        orgData.country = normalizeCountryCode(v)
+      } else if (f === 'name') {
         if (v) orgData.name = v // name is required — only overwrite with a non-empty value
       } else {
         orgData[f] = v || null

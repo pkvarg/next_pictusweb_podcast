@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
+import CountrySelect from '@/app/components/CountrySelect'
+import { normalizeCountryCode } from '@/lib/country'
 import { useRouter } from '@/i18n/routing'
 import { Loader2, Save, CheckCircle, AlertCircle, User as UserIcon, Building2 } from 'lucide-react'
 import { isAcceptablePhone } from '@/lib/phone'
@@ -82,7 +84,7 @@ export default function CarCareAccountSettingsView() {
         street: o.street ?? '',
         city: o.city ?? '',
         postalCode: o.postalCode ?? '',
-        country: o.country ?? '',
+        country: normalizeCountryCode(o.country) ?? '',
       })
       setCanEditOrg(Boolean(data.canEditOrg))
     } catch {
@@ -252,10 +254,11 @@ export default function CarCareAccountSettingsView() {
             </div>
             <div>
               <label className={labelClass}>{t('country')}</label>
-              <input
+              <CountrySelect
                 className={inputClass}
                 value={org.country}
-                onChange={(e) => setOrgField('country', e.target.value)}
+                onChange={(code) => setOrgField('country', code)}
+                allowEmpty={!org.country}
               />
             </div>
             <div>

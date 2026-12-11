@@ -1,3 +1,4 @@
+import { normalizeCountryCode } from '@/lib/country'
 import { NextRequest, NextResponse } from 'next/server'
 import { toE164 } from '@/lib/phone'
 import prisma from '@/db/db'
@@ -39,6 +40,11 @@ export async function POST(request: NextRequest) {
     // Validate
     if (!organizationName || !tier || !firstName || !lastName || !email || !password) {
       return NextResponse.json({ error: 'REQUIRED_FIELDS_MISSING' }, { status: 400 })
+    }
+
+    const countryCode = normalizeCountryCode(country)
+    if (!countryCode) {
+      return NextResponse.json({ error: 'INVALID_COUNTRY' }, { status: 400 })
     }
 
     if (!['BASIC', 'BUSINESS'].includes(tier)) {
@@ -96,7 +102,7 @@ export async function POST(request: NextRequest) {
         street: street || null,
         city: city || null,
         postalCode: postalCode || null,
-        country: country || null,
+        country: countryCode,
         tierId: tierRecord.id,
         purchasedVehicles: vehicleCount,
         billingInterval,

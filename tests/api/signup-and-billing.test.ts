@@ -67,6 +67,7 @@ const SIGNUP = {
   email: 'jana@firma.sk',
   password: 'long-enough-password',
   phoneNumber: '+421900123456',
+  country: 'SK',
   tier: 'BASIC',
   billingInterval: 'monthly',
   purchasedVehicles: 2,
@@ -125,6 +126,46 @@ describe('signup without confirmed contact details', () => {
       phoneNumber: '+4915112345678',
       phoneVerified: null,
     })
+  })
+
+  it('signup without a country code from the list is refused', async () => {
+    confirmed('onboard_email', 'onboard_phone')
+
+    const typed = await onboardFree(
+      post('/api/fleetsync/onboard-free', { ...SIGNUP, country: 'Slovensko' }),
+    )
+    const missing = await onboardFree(
+      post('/api/fleetsync/onboard-free', { ...SIGNUP, country: undefined }),
+    )
+    const paid = await createCheckout(
+      post('/api/fleetsync/create-checkout', { ...SIGNUP, country: 'XX' }),
+    )
+
+    expect(await typed.json()).toEqual({ error: 'INVALID_COUNTRY' })
+    expect(missing.status).toBe(400)
+    expect(await paid.json()).toEqual({ error: 'INVALID_COUNTRY' })
+    expect(db.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('free signup stores the organisation country as an upper-case code', async () => {
+    confirmed('onboard_email')
+    const tx = {
+      organization: { create: vi.fn().mockResolvedValue({ id: 'org-1' }) },
+      user: {
+        create: vi.fn().mockResolvedValue({ id: 'u1', email: SIGNUP.email, firstName: 'Jana' }),
+      },
+    }
+    db.$transaction.mockImplementation(async (run: any) => run(tx))
+
+    await onboardFree(
+      post('/api/fleetsync/onboard-free', {
+        ...SIGNUP,
+        phoneNumber: '+4915112345678',
+        country: ' cz ',
+      }),
+    )
+
+    expect(tx.organization.create.mock.calls[0][0].data.country).toBe('CZ')
   })
 
   it('paid signup is refused before it touches anyone’s pending signup', async () => {

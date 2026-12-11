@@ -1,3 +1,4 @@
+import { normalizeCountryCode } from '@/lib/country'
 import { NextRequest, NextResponse } from 'next/server'
 import { toE164 } from '@/lib/phone'
 import prisma from '@/db/db'
@@ -36,6 +37,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
+    const countryCode = normalizeCountryCode(country)
+    if (!countryCode) {
+      return NextResponse.json({ error: 'INVALID_COUNTRY' }, { status: 400 })
+    }
+
     const existingUser = await prisma.user.findUnique({
       where: { email },
       select: { id: true },
@@ -66,7 +72,7 @@ export async function POST(request: NextRequest) {
           street: street || null,
           city: city || null,
           postalCode: postalCode || null,
-          country: country || null,
+          country: countryCode,
           tierId: tierRecord.id,
           parentOrganizationId: null,
           onboardedBy: email,
@@ -116,7 +122,7 @@ export async function POST(request: NextRequest) {
       street,
       city,
       postalCode,
-      country,
+      country: countryCode,
       ico,
       dic,
       firstName,

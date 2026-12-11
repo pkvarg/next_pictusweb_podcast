@@ -1,13 +1,14 @@
 'use client'
 
 import { useState, useEffect, useRef, Suspense } from 'react'
-import { useSearchParams, useParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/routing'
 import PagesHeader from '@/app/components/PagesHeader'
 import Footer from '@/app/components/Footer'
 import { EU_DIAL_CODES } from '@/lib/phone'
 import CompanyLookupInput from '@/app/components/CompanyLookupInput'
+import CountrySelect from '@/app/components/CountrySelect'
 import type { CompanyMatch } from '@/lib/companyLookup'
 import {
   CheckCircle,
@@ -60,19 +61,7 @@ interface FormData {
 
 function GetStartedContent() {
   const searchParams = useSearchParams()
-  const params = useParams()
   const t = useTranslations('FleetSyncOnboarding')
-
-  const regionName = (code: string) => {
-    try {
-      return (
-        new Intl.DisplayNames([(params?.locale as string) || 'sk'], { type: 'region' }).of(code) ||
-        code
-      )
-    } catch {
-      return code
-    }
-  }
 
   const tierParam = searchParams.get('tier')?.toUpperCase() || 'FREE'
   const billingParam = searchParams.get('billing') || 'monthly'
@@ -554,6 +543,7 @@ function GetStartedContent() {
             EMAIL_ALREADY_EXISTS: t('errorEmailExists'),
             EMAIL_NOT_VERIFIED: t('errorVerification'),
             PHONE_NOT_VERIFIED: t('errorVerification'),
+            INVALID_COUNTRY: t('errorCountry'),
           }
           setError(apiErrors[data.error] || t('submitError'))
         }
@@ -600,6 +590,7 @@ function GetStartedContent() {
             EMAIL_ALREADY_EXISTS: t('errorEmailExists'),
             EMAIL_NOT_VERIFIED: t('errorVerification'),
             PHONE_NOT_VERIFIED: t('errorVerification'),
+            INVALID_COUNTRY: t('errorCountry'),
           }
           setError(apiErrors[data.error] || t('submitError'))
         }
@@ -831,21 +822,11 @@ function GetStartedContent() {
 
             <div>
               <label className={labelClass}>{t('country')} *</label>
-              <select
-                name="country-name"
-                autoComplete="country-name"
+              <CountrySelect
                 className={inputClass}
                 value={form.country}
-                onChange={(e) => updateForm('country', e.target.value)}
-              >
-                {[...EU_DIAL_CODES]
-                  .sort((a, b) => regionName(a.code).localeCompare(regionName(b.code)))
-                  .map((c) => (
-                    <option key={c.code} value={c.code} className="bg-pictus-black">
-                      {regionName(c.code)}
-                    </option>
-                  ))}
-              </select>
+                onChange={(code) => updateForm('country', code)}
+              />
             </div>
 
             {!isFree && (

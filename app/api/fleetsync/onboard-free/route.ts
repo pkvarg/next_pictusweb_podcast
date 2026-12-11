@@ -1,3 +1,4 @@
+import { normalizeCountryCode } from '@/lib/country'
 import { NextRequest, NextResponse } from 'next/server'
 import { toE164 } from '@/lib/phone'
 import prisma from '@/db/db'
@@ -41,6 +42,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'REQUIRED_FIELDS_MISSING' }, { status: 400 })
     }
 
+    const countryCode = normalizeCountryCode(country)
+    if (!countryCode) {
+      return NextResponse.json({ error: 'INVALID_COUNTRY' }, { status: 400 })
+    }
+
     if (password.length < 8) {
       return NextResponse.json({ error: 'PASSWORD_TOO_SHORT' }, { status: 400 })
     }
@@ -82,7 +88,7 @@ export async function POST(request: NextRequest) {
           street: street || null,
           city: city || null,
           postalCode: postalCode || null,
-          country: country || null,
+          country: countryCode,
           tierId: freeTier.id,
           parentOrganizationId: null,
           onboardedBy: email,

@@ -183,6 +183,7 @@ export async function POST(request: NextRequest) {
             name: subOrgName,
             parentOrganizationId: parentOrg.id,
             tierId: parentOrg.tierId,
+            country: parentOrg.country,
             isBenefitOrg: true,
             deletedAt: new Date(), // dormant until user accepts GDPR
             usersLimit: 1,
