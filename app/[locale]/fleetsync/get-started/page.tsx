@@ -7,6 +7,8 @@ import { Link } from '@/i18n/routing'
 import PagesHeader from '@/app/components/PagesHeader'
 import Footer from '@/app/components/Footer'
 import { EU_DIAL_CODES } from '@/lib/phone'
+import CompanyLookupInput from '@/app/components/CompanyLookupInput'
+import type { CompanyMatch } from '@/lib/companyLookup'
 import {
   CheckCircle,
   Eye,
@@ -185,6 +187,35 @@ function GetStartedContent() {
   const updateForm = (field: keyof FormData, value: string | number | boolean) => {
     setForm((prev) => ({ ...prev, [field]: value }))
     setError('')
+  }
+
+  const applyCompany = (company: CompanyMatch) => {
+    setForm((prev) => ({
+      ...prev,
+      organizationName: company.name,
+      ico: company.ico,
+      dic: '',
+      street: company.street || prev.street,
+      postalCode: company.postalCode || prev.postalCode,
+      city: company.city || prev.city,
+    }))
+    setError('')
+    fetch(`/api/company-lookup?ico=${company.ico}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { dic?: string | null } | null) => {
+        const dic = data?.dic
+        if (!dic) return
+        setForm((prev) => (prev.ico === company.ico && !prev.dic ? { ...prev, dic } : prev))
+      })
+      .catch(() => {})
+  }
+
+  const companyLookupLabels = {
+    searching: t('companyLookupSearching'),
+    none: t('companyLookupNone'),
+    unavailable: t('companyLookupUnavailable'),
+    source: t('companyLookupSource'),
+    ico: t('ico'),
   }
 
   const phonePrefix = form.phonePrefix || '+421'
@@ -699,15 +730,21 @@ function GetStartedContent() {
 
             <div>
               <label className={labelClass}>{t('orgName')}</label>
-              <input
-                type="text"
+              <CompanyLookupInput
+                kind="name"
+                enabled={form.country === 'SK'}
                 className={inputClass}
                 value={form.organizationName}
-                onChange={(e) => updateForm('organizationName', e.target.value)}
+                onChange={(value) => updateForm('organizationName', value)}
+                onPick={applyCompany}
                 placeholder={t('orgNamePlaceholder')}
                 maxLength={100}
+                labels={companyLookupLabels}
               />
-              <p className="text-sm text-gray-500 mt-1 font-light">{t('orgNameAutoHint')}</p>
+              <p className="text-sm text-gray-500 mt-1 font-light">
+                {t('orgNameAutoHint')}
+                {form.country === 'SK' && ` ${t('companyLookupHint')}`}
+              </p>
             </div>
 
             <div>
@@ -724,13 +761,16 @@ function GetStartedContent() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>{t('ico')}</label>
-                <input
-                  type="text"
+                <CompanyLookupInput
+                  kind="ico"
+                  enabled={form.country === 'SK'}
                   className={inputClass}
                   value={form.ico}
-                  onChange={(e) => updateForm('ico', e.target.value)}
+                  onChange={(value) => updateForm('ico', value)}
+                  onPick={applyCompany}
                   placeholder={t('icoPlaceholder')}
                   maxLength={20}
+                  labels={companyLookupLabels}
                 />
               </div>
               <div>

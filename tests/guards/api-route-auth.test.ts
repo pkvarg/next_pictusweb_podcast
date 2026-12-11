@@ -22,6 +22,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   contact: 'public contact form, rate limited',
   'newsletter/unsubscribe': 'signed unsubscribe link',
   'tiers/pricing': 'public price list',
+  'company-lookup': 'public company register lookup for the signup form, rate limited',
   'storage/[...path]': 'public files, confined to public/storage',
   'carcare/garage/invite-info/[token]': 'invitation lookup, the token is the secret',
   'carcare/garage/register': 'invitation signup, the token is the secret',
