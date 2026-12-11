@@ -6,6 +6,8 @@ import { resolveCarCareSession } from '@/lib/carcare/apiAuth'
 import { canAccessVehicle, canModifyVehicle } from '@/lib/carcare/garage'
 import { latestVehicleMileage, suggestTemplatesForVehicle } from '@/lib/carcare/vehicles'
 import { computePlannedDeliveries } from '@/lib/carcare/scheduler'
+import { resolveLookupCountry } from '@/lib/carcare/vehicleRegister'
+import { eventCoversTemplate } from '@/lib/carcare/templateNames'
 import {
   VEHICLE_EXTRA_FIELD_KEYS,
   sanitizeVehicleExtras,
@@ -71,13 +73,30 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
     const activeEvents = await tx.recurringEvent.findMany({
       where: { vehicleId: id, deletedAt: null },
-      select: { templateId: true },
+      select: { templateId: true, name: true },
     })
     const activatedTemplateIds = new Set(
       activeEvents.map((e) => e.templateId).filter((t): t is string => t != null),
     )
-    const suggestions = (await suggestTemplatesForVehicle(tx, vehicle)).filter(
-      (t) => !activatedTemplateIds.has(t.id),
+    // A vehicle saved without a country follows its organisation's, so the legal
+    // obligations of that country (STK, EK, PZP…) are still offered.
+    const organization = await tx.organization.findUnique({
+      where: { id: vehicle.organizationId },
+      select: { country: true },
+    })
+    const suggestionCountry = resolveLookupCountry(vehicle.country, organization?.country)
+    // Not offered again: a template that is already linked to an event of this vehicle, or
+    // one the vehicle already has under the same name (events added by hand or before
+    // templates were linked have no template id).
+    const suggestions = (
+      await suggestTemplatesForVehicle(tx, {
+        powertrain: vehicle.powertrain,
+        country: suggestionCountry,
+      })
+    ).filter(
+      (t) =>
+        !activatedTemplateIds.has(t.id) &&
+        !activeEvents.some((e) => eventCoversTemplate(e.name, t.key)),
     )
 
     const costEvents = await tx.eventOccurrence.findMany({
