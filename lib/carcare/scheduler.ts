@@ -23,6 +23,8 @@ const DUE_ANCHORED: NotificationStage[] = [
 ]
 
 // Event-specific rule wins over the org-wide default (recurringEventId = null) for a stage.
+// A switched-off event rule (active = false) wins too: it turns the reminder off for that
+// one event instead of falling back to the default.
 async function resolveRule(
   tx: Prisma.TransactionClient,
   organizationId: string,
@@ -30,9 +32,10 @@ async function resolveRule(
   stage: NotificationStage,
 ) {
   const override = await tx.notificationRule.findFirst({
-    where: { organizationId, recurringEventId, stage, active: true },
+    where: { organizationId, recurringEventId, stage },
+    orderBy: { active: 'desc' },
   })
-  if (override) return override
+  if (override) return override.active ? override : null
   return tx.notificationRule.findFirst({
     where: { organizationId, recurringEventId: null, stage, active: true },
   })
@@ -264,14 +267,66 @@ export async function computePlannedDeliveries(
   return planned
 }
 
+const dedupeKeyOf = (occurrenceId: string, p: PlannedDelivery) =>
+  `${occurrenceId}:${p.stage}:${p.channel}:${p.recipientUserId}:${p.index}`
+
+// Brings the not-yet-sent (SCHEDULED) reminders of an occurrence in line with the current
+// plan, so a rule change made after they were materialized takes effect: a reminder that
+// was switched off, or whose channel/recipient was removed, is dropped, and a changed lead
+// time or due date moves the send time. Never touches SENT/SUPPRESSED/CANCELLED rows.
+async function reconcileScheduled(
+  tx: Prisma.TransactionClient,
+  occurrenceId: string,
+  planned: PlannedDelivery[],
+) {
+  const plannedAt = new Map(planned.map((p) => [dedupeKeyOf(occurrenceId, p), p.scheduledFor]))
+  const plannedStages = new Set(planned.map((p) => p.stage))
+  const plannedTargets = new Set(planned.map((p) => `${p.stage}:${p.channel}:${p.recipientUserId}`))
+  const now = Date.now()
+  const rows = await tx.notificationDelivery.findMany({
+    where: { occurrenceId, status: 'SCHEDULED', stage: { in: DUE_ANCHORED } },
+    select: {
+      id: true,
+      dedupeKey: true,
+      stage: true,
+      channel: true,
+      recipientUserId: true,
+      scheduledFor: true,
+    },
+  })
+  for (const row of rows) {
+    const due = row.scheduledFor.getTime() <= now
+    const target = plannedAt.get(row.dedupeKey)
+    if (target) {
+      // Leave a reminder that is already due (waiting for dispatch or a retry) unless the
+      // new time is in the future.
+      if (target.getTime() !== row.scheduledFor.getTime() && !(due && target.getTime() <= now)) {
+        await tx.notificationDelivery.update({
+          where: { id: row.id },
+          data: { scheduledFor: target },
+        })
+      }
+      continue
+    }
+    // Not in the plan. A due repeat instance of a reminder that is still on is only missing
+    // because the planner does not backfill past repeats; it must still go out.
+    const stillOn =
+      plannedStages.has(row.stage) &&
+      plannedTargets.has(`${row.stage}:${row.channel}:${row.recipientUserId}`)
+    if (due && stillOn) continue
+    await tx.notificationDelivery.delete({ where: { id: row.id } })
+  }
+}
+
 // Materializes the notification_deliveries for an occurrence from its rules.
 // Idempotent: the deterministic dedupe_key means re-running never double-creates,
 // and it never resurrects a SUPPRESSED/SENT/CANCELLED row (upsert update:{}).
+// SCHEDULED rows are then reconciled with the plan (see reconcileScheduled).
 export async function planDeliveries(tx: Prisma.TransactionClient, occurrenceId: string) {
   const planned = await computePlannedDeliveries(tx, occurrenceId)
   const created = []
   for (const p of planned) {
-    const dedupeKey = `${occurrenceId}:${p.stage}:${p.channel}:${p.recipientUserId}:${p.index}`
+    const dedupeKey = dedupeKeyOf(occurrenceId, p)
     const row = await tx.notificationDelivery.upsert({
       where: { dedupeKey },
       create: {
@@ -288,7 +343,49 @@ export async function planDeliveries(tx: Prisma.TransactionClient, occurrenceId:
     })
     created.push(row)
   }
+  await reconcileScheduled(tx, occurrenceId, planned)
   return created
+}
+
+// Re-plans every open occurrence of an event after its notification rules or recipients
+// changed, so the change applies at once instead of at the next cron tick. Also keeps the
+// visit reminder of a booked appointment in step: dropped when that reminder is off,
+// (re)armed when it is on and has not been sent yet.
+export async function replanEvent(tx: Prisma.TransactionClient, recurringEventId: string) {
+  const def = await tx.recurringEvent.findUnique({ where: { id: recurringEventId } })
+  if (!def || def.deletedAt || def.paused) return
+  const open = await tx.eventOccurrence.findMany({
+    where: { recurringEventId, status: { in: ['UPCOMING', 'ACTION_REQUIRED', 'ARRANGED'] } },
+    select: { id: true },
+  })
+  const apptRule = await resolveRule(tx, def.organizationId, def.id, NotificationStage.APPOINTMENT)
+  for (const occ of open) {
+    await planDeliveries(tx, occ.id)
+    if (!apptRule) {
+      await tx.notificationDelivery.deleteMany({
+        where: {
+          occurrenceId: occ.id,
+          stage: NotificationStage.APPOINTMENT,
+          status: 'SCHEDULED',
+        },
+      })
+      continue
+    }
+    const appt = await tx.appointment.findFirst({
+      where: { occurrenceId: occ.id, status: 'BOOKED' },
+      orderBy: { scheduledAt: 'asc' },
+      select: { scheduledAt: true },
+    })
+    if (!appt) continue
+    const alreadySent = await tx.notificationDelivery.count({
+      where: {
+        occurrenceId: occ.id,
+        stage: NotificationStage.APPOINTMENT,
+        status: { in: ['SENT', 'SENDING'] },
+      },
+    })
+    if (alreadySent === 0) await planAppointmentReminder(tx, occ.id, appt.scheduledAt)
+  }
 }
 
 // Appointment-anchored reminder (NotificationStage.APPOINTMENT). Unlike the due-anchored

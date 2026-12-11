@@ -4,7 +4,7 @@ import prisma from '@/db/db'
 import { sameOriginOk } from '@/lib/sameOrigin'
 import { resolveCarCareSession } from '@/lib/carcare/apiAuth'
 import { canAccessVehicle, canModifyVehicle } from '@/lib/carcare/garage'
-import { computePlannedDeliveries } from '@/lib/carcare/scheduler'
+import { computePlannedDeliveries, planDeliveries } from '@/lib/carcare/scheduler'
 
 const num = (d: { toNumber(): number } | null | undefined) => (d ? d.toNumber() : null)
 
@@ -25,7 +25,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         },
         preferredProvider: { select: { id: true, name: true } },
         responsibleUser: { select: { id: true, firstName: true, lastName: true, email: true } },
-        rules: { where: { active: true } },
+        rules: true,
       },
     })
     if (!event) return null
@@ -169,6 +169,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       })),
     rules: event.rules.map((r) => ({
       stage: r.stage,
+      active: r.active,
       leadDays: r.leadDays,
       channels: r.channels,
       repeatUntilActioned: r.repeatUntilActioned,
@@ -262,6 +263,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           occData.notes =
             typeof body.notes === 'string' && body.notes.trim() ? body.notes.trim() : null
         await tx.eventOccurrence.update({ where: { id: open.id }, data: occData })
+        // Move (or drop) reminders already planned from the previous due date.
+        if ('dueDate' in body) await planDeliveries(tx, open.id)
       }
     }
     return 'ok'

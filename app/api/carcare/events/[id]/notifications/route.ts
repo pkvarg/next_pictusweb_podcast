@@ -4,12 +4,15 @@ import prisma from '@/db/db'
 import { sameOriginOk } from '@/lib/sameOrigin'
 import { resolveCarCareSession } from '@/lib/carcare/apiAuth'
 import { canModifyVehicle } from '@/lib/carcare/garage'
+import { replanEvent } from '@/lib/carcare/scheduler'
 
 const STAGES = new Set(Object.values(NotificationStage))
 const CHANNELS = new Set(Object.values(Channel))
 
 interface RuleInput {
   stage: NotificationStage
+  // false = this reminder is switched off for the event (blocks the org default).
+  active?: boolean
   leadDays?: number
   channels?: Channel[]
   repeatUntilActioned?: boolean
@@ -18,7 +21,10 @@ interface RuleInput {
 
 // PUT /api/carcare/events/[id]/notifications — replace the per-event notification rules
 // and the per-event recipient exclusions.
-// Body: { rules: RuleInput[], excludedRecipientIds?: string[] }
+// Body: { rules?: RuleInput[], excludedRecipientIds?: string[] }
+//   rules omitted — the event's rules are left as they are;
+//   rules: []     — the event's own rules are removed, so it follows the org defaults again;
+//   a rule with active: false switches that reminder off for this event only.
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!sameOriginOk(request)) return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
   const { id } = await params
@@ -29,7 +35,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     rules?: RuleInput[]
     excludedRecipientIds?: string[]
   }
-  const rules = (body.rules ?? []).filter((r) => STAGES.has(r.stage))
+  const rules = Array.isArray(body.rules)
+    ? [...new Map(body.rules.filter((r) => STAGES.has(r.stage)).map((r) => [r.stage, r])).values()]
+    : null
 
   const ok = await prisma.$transaction(async (tx) => {
     const event = await tx.recurringEvent.findFirst({
@@ -47,13 +55,14 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       }
     }
 
-    await tx.notificationRule.deleteMany({ where: { recurringEventId: id } })
-    for (const r of rules) {
+    if (rules) await tx.notificationRule.deleteMany({ where: { recurringEventId: id } })
+    for (const r of rules ?? []) {
       await tx.notificationRule.create({
         data: {
           organizationId: session.organizationId!,
           recurringEventId: id,
           stage: r.stage,
+          active: r.active !== false,
           leadDays: Math.max(0, Math.round(Number(r.leadDays) || 0)),
           channels: (r.channels ?? []).filter((c) => CHANNELS.has(c)),
           repeatUntilActioned: !!r.repeatUntilActioned,
@@ -65,6 +74,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         },
       })
     }
+
+    // Apply the change to reminders that are already planned.
+    await replanEvent(tx, id)
 
     return 'ok'
   })

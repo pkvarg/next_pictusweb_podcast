@@ -75,6 +75,7 @@ export interface EventDetailData {
   }[]
   rules: {
     stage: string
+    active: boolean
     leadDays: number
     channels: Channel[]
     repeatUntilActioned: boolean
@@ -243,21 +244,31 @@ export default function CarCareEventDetailView({
   const [tyreSize, setTyreSize] = useState(data.event.tyreSize ?? '')
   const [notes, setNotes] = useState(data.current?.notes ?? '')
 
-  // Notifikácie tab state. When the event has no own rules, pre-fill from the org-wide
-  // central defaults (inherited) so the tab reflects what will actually fire.
+  // Notifikácie tab state, mirroring what the scheduler does per reminder: the event's own
+  // rule wins (a switched-off own rule means off), otherwise the org-wide default applies.
   const STAGE_DEFAULTS: Record<string, number> = { BOOKING: 14, APPOINTMENT: 1, DEADLINE: 3 }
-  const effectiveRules = data.rules.length > 0 ? data.rules : data.defaultRules
+  type RuleShape = EventDetailData['defaultRules'][number]
+  const ownRule = (stage: string) => data.rules.find((r) => r.stage === stage)
+  const defaultRule = (stage: string) => data.defaultRules.find((r) => r.stage === stage)
+  const effectiveRules: RuleShape[] = STAGE_UI.flatMap((s) => {
+    const own = ownRule(s.stage)
+    const live = own ? (own.active ? own : undefined) : defaultRule(s.stage)
+    return live ? [live] : []
+  })
   const inherited = data.rules.length === 0 && data.defaultRules.length > 0
-  const ruleFor = (stage: string) => effectiveRules.find((r) => r.stage === stage)
-  const stagesFrom = (src: EventDetailData['rules']) => {
+  const stagesFrom = (src: RuleShape[]) => {
     const init: Record<string, { active: boolean; leadDays: number }> = {}
     for (const s of STAGE_UI) {
       const r = src.find((x) => x.stage === s.stage)
-      init[s.stage] = { active: !!r, leadDays: r?.leadDays ?? STAGE_DEFAULTS[s.stage] ?? 0 }
+      init[s.stage] = {
+        active: !!r,
+        leadDays:
+          (r ?? ownRule(s.stage) ?? defaultRule(s.stage))?.leadDays ?? STAGE_DEFAULTS[s.stage] ?? 0,
+      }
     }
     return init
   }
-  const channelsFrom = (src: EventDetailData['rules']) => {
+  const channelsFrom = (src: RuleShape[]) => {
     const set = new Set<Channel>()
     src.forEach((r) => r.channels.forEach((c) => set.add(c)))
     if (set.size === 0) set.add('IN_APP')
@@ -272,6 +283,12 @@ export default function CarCareEventDetailView({
     (effectiveRules.find((r) => r.repeatEveryDays)?.repeatEveryDays ?? 3).toString(),
   )
   const [notifActive, setNotifActive] = useState(effectiveRules.length > 0)
+  // What saving does to the event's own rules: 'keep' leaves them untouched (nothing was
+  // changed on an event that follows the defaults), 'inherit' removes them so the event
+  // follows the defaults again, 'custom' stores the switches shown here for this event.
+  const initialRulesMode = data.rules.length > 0 ? 'custom' : 'keep'
+  const [rulesMode, setRulesMode] = useState<'keep' | 'inherit' | 'custom'>(initialRulesMode)
+  const customize = () => setRulesMode('custom')
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set(data.excludedRecipientIds))
   const recipientPool = (() => {
     const ids = new Set<string>(data.recipientIds)
@@ -289,6 +306,7 @@ export default function CarCareEventDetailView({
       setChannels(channelsFrom(data.defaultRules))
       setRepeatOn(data.defaultRules.some((r) => r.repeatUntilActioned))
       setNotifActive(true)
+      setRulesMode('inherit')
     } else {
       const init: Record<string, { active: boolean; leadDays: number }> = {}
       for (const s of STAGE_UI)
@@ -300,6 +318,7 @@ export default function CarCareEventDetailView({
       setChannels(new Set<Channel>(['IN_APP', 'EMAIL']))
       setRepeatOn(false)
       setNotifActive(true)
+      setRulesMode('custom')
     }
     setMsg(t('ev.defaultsRestored'))
   }
@@ -308,6 +327,7 @@ export default function CarCareEventDetailView({
     setChannels(channelsFrom(effectiveRules))
     setRepeatOn(effectiveRules.some((r) => r.repeatUntilActioned))
     setNotifActive(effectiveRules.length > 0)
+    setRulesMode(initialRulesMode)
     setMsg(null)
   }
 
@@ -419,15 +439,21 @@ export default function CarCareEventDetailView({
     try {
       // IN_APP is the always-on baseline channel (not shown as a toggle), so always include it.
       const chans = [...new Set<Channel>([...channels, 'IN_APP'])]
-      const rules = notifActive
-        ? STAGE_UI.filter((s) => stages[s.stage].active).map((s) => ({
-            stage: s.stage,
-            leadDays: s.lead ? stages[s.stage].leadDays : 0,
-            channels: chans,
-            repeatUntilActioned: repeatOn && (s.stage === 'OVERDUE' || s.stage === 'BOOKING'),
-            repeatEveryDays: repeatOn ? Number(repeatDays) : null,
-          }))
-        : []
+      // A switched-off reminder is stored too (active: false), so it stays off for this
+      // event even when the same reminder is on in the organisation defaults.
+      const rules =
+        rulesMode === 'keep'
+          ? undefined
+          : rulesMode === 'inherit'
+            ? []
+            : STAGE_UI.map((s) => ({
+                stage: s.stage,
+                active: notifActive && stages[s.stage].active,
+                leadDays: s.lead ? stages[s.stage].leadDays : 0,
+                channels: chans,
+                repeatUntilActioned: repeatOn && (s.stage === 'OVERDUE' || s.stage === 'BOOKING'),
+                repeatEveryDays: repeatOn ? Number(repeatDays) : null,
+              }))
       const res = await fetch(`/api/carcare/events/${data.event.id}/notifications`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -1092,7 +1118,10 @@ export default function CarCareEventDetailView({
                         <Toggle
                           on={notifActive}
                           disabled={!canModify}
-                          onClick={() => setNotifActive((v) => !v)}
+                          onClick={() => {
+                            customize()
+                            setNotifActive((v) => !v)
+                          }}
                         />
                       </div>
                     </div>
@@ -1118,12 +1147,13 @@ export default function CarCareEventDetailView({
                                 onFocus={selectOnFocus}
                                 className="w-16 bg-pictus-black/40 border border-white/10 rounded-lg px-2 py-1 text-sm text-pictus-white"
                                 value={stages[s.stage].leadDays}
-                                onChange={(e) =>
+                                onChange={(e) => {
+                                  customize()
                                   setStages((p) => ({
                                     ...p,
                                     [s.stage]: { ...p[s.stage], leadDays: Number(e.target.value) },
                                   }))
-                                }
+                                }}
                                 disabled={!canModify}
                               />
                               <span className="text-xs text-gray-500">{t('ev.daysBefore')}</span>
@@ -1132,12 +1162,13 @@ export default function CarCareEventDetailView({
                           <Toggle
                             on={stages[s.stage].active}
                             disabled={!canModify}
-                            onClick={() =>
+                            onClick={() => {
+                              customize()
                               setStages((p) => ({
                                 ...p,
                                 [s.stage]: { ...p[s.stage], active: !p[s.stage].active },
                               }))
-                            }
+                            }}
                           />
                         </div>
                       ))}
@@ -1155,14 +1186,15 @@ export default function CarCareEventDetailView({
                             <button
                               key={c.key}
                               disabled={!canModify}
-                              onClick={() =>
+                              onClick={() => {
+                                customize()
                                 setChannels((prev) => {
                                   const n = new Set(prev)
                                   if (n.has(c.key)) n.delete(c.key)
                                   else n.add(c.key)
                                   return n
                                 })
-                              }
+                              }}
                               className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-sm ${
                                 on
                                   ? 'bg-pictus-lime/15 text-pictus-lime border-pictus-lime/30'
@@ -1254,7 +1286,10 @@ export default function CarCareEventDetailView({
                             min={1}
                             className="w-14 bg-pictus-black/40 border border-white/10 rounded-lg px-2 py-1"
                             value={repeatDays}
-                            onChange={(e) => setRepeatDays(e.target.value)}
+                            onChange={(e) => {
+                              customize()
+                              setRepeatDays(e.target.value)
+                            }}
                             disabled={!canModify}
                           />
                           <span className="text-gray-500">{t('ev.days')}</span>
@@ -1263,7 +1298,10 @@ export default function CarCareEventDetailView({
                       <Toggle
                         on={repeatOn}
                         disabled={!canModify}
-                        onClick={() => setRepeatOn((v) => !v)}
+                        onClick={() => {
+                          customize()
+                          setRepeatOn((v) => !v)
+                        }}
                       />
                     </div>
                   </div>
