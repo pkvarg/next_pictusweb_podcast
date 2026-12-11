@@ -8,10 +8,9 @@ import InfoTip from './InfoTip'
 import {
   ArrowLeft,
   Info,
-  Repeat,
   Bell,
-  CalendarPlus,
-  CheckCircle2,
+  ClipboardList,
+  ChevronDown,
   History,
   Loader2,
   Mail,
@@ -193,9 +192,10 @@ export default function CarCareEventDetailView({
     return s ? t(s.labelKey) : stage
   }
   const canModify = data.canModify !== false
-  const [tab, setTab] = useState<
-    'prehlad' | 'termin' | 'notif' | 'navsteva' | 'dokoncenie' | 'historia'
-  >('prehlad')
+  type Step = 'date' | 'visit' | 'done'
+  type Section = 'notif' | 'details' | 'history'
+  const [stepChoice, setStepChoice] = useState<Step | null>(null)
+  const [section, setSection] = useState<Section | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -325,9 +325,11 @@ export default function CarCareEventDetailView({
     if (res.ok) {
       setMsg(okMsg)
       reload?.()
-      // Return to the overview so the editing form doesn't linger after a save — the
-      // tiny inline "Saved" over an unchanged form read as "did it save?".
-      setTab('prehlad')
+      // Back to the step that is now next, with the settings closed, so the editing form
+      // doesn't linger after a save — the tiny inline "Saved" over an unchanged form read
+      // as "did it save?".
+      setStepChoice(null)
+      setSection(null)
     } else {
       setMsg(t('ev.saveFailed'))
     }
@@ -492,12 +494,16 @@ export default function CarCareEventDetailView({
 
   const statusBadge = () => {
     if (!data.current) return null
-    if (data.current.overdue)
+    if (data.current.overdue) {
+      const d = data.current.dueDate
+        ? Math.round((new Date(data.current.dueDate).getTime() - Date.now()) / 86400000)
+        : null
       return (
         <span className="text-xs px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">
-          {t('ev.stOverdue')}
+          {d != null ? t('badge.overdueDays', { d }) : t('ev.stOverdue')}
         </span>
       )
+    }
     const map: Record<string, string> = {
       ARRANGED: 'ev.stArranged',
       ACTION_REQUIRED: 'ev.stActionRequired',
@@ -516,20 +522,111 @@ export default function CarCareEventDetailView({
     )
   }
 
-  const TABS = [
-    { k: 'prehlad', label: t('ev.tabPrehlad'), icon: <Info className="w-4 h-4" /> },
-    { k: 'termin', label: t('ev.tabTermin'), icon: <Repeat className="w-4 h-4" /> },
-    { k: 'notif', label: t('ev.tabNotif'), icon: <Bell className="w-4 h-4" /> },
-    { k: 'navsteva', label: t('ev.tabNavsteva'), icon: <CalendarPlus className="w-4 h-4" /> },
-    { k: 'dokoncenie', label: t('ev.tabDokoncenie'), icon: <CheckCircle2 className="w-4 h-4" /> },
-    { k: 'historia', label: t('ev.tabHistoria'), icon: <History className="w-4 h-4" /> },
-  ] as const
+  // The numbered steps are the things you do, in order, for the current occurrence. Events
+  // that are only renewed, paid or bought have no garage visit, so they get two steps.
+  const finished = !data.current
+  const hasVisitStep =
+    ['BOOK', 'INSPECT', 'CUSTOM'].includes(data.event.actionType) || !!data.current?.appointment
+  const dateSet =
+    !!data.current?.dueDate ||
+    (data.event.recurrenceType === 'MILEAGE' && data.current?.dueMileage != null)
+  const visitBooked = !!data.current?.appointment
+  const nextStep: Step = !dateSet ? 'date' : hasVisitStep && !visitBooked ? 'visit' : 'done'
+  const step: Step = stepChoice === 'visit' && !hasVisitStep ? nextStep : (stepChoice ?? nextStep)
 
-  const Row = ({ label: l, value }: { label: string; value: React.ReactNode }) => (
-    <div className="flex items-center justify-between py-2.5 border-b border-white/[0.06] last:border-0">
-      <span className="text-sm text-gray-400">{l}</span>
-      <span className="text-sm text-pictus-white text-right">{value}</span>
-    </div>
+  const dateValue = data.current?.dueDate
+    ? fmt(data.current.dueDate) +
+      (data.event.intervalMonths
+        ? ` · ${t('ev.monthsSuffix', { n: data.event.intervalMonths })}`
+        : '')
+    : data.current?.dueMileage != null
+      ? `${data.current.dueMileage.toLocaleString(locale)} km`
+      : t('ev.stepDateNone')
+  const steps: { k: Step; label: string; value: string; done: boolean }[] = [
+    {
+      k: 'date',
+      label: t('ev.stepDate'),
+      value: finished ? '' : dateValue,
+      done: finished || dateSet,
+    },
+    ...(hasVisitStep
+      ? [
+          {
+            k: 'visit' as const,
+            label: t('ev.tabNavsteva'),
+            value: data.current?.appointment
+              ? fmtDateTime(data.current.appointment.scheduledAt)
+              : finished
+                ? ''
+                : t('ev.stepVisitNone'),
+            done: finished || visitBooked,
+          },
+        ]
+      : []),
+    {
+      k: 'done',
+      label: t('ev.stepDone'),
+      value:
+        finished && data.history[0]?.completedAt
+          ? fmt(data.history[0].completedAt)
+          : t('ev.stepDoneNone'),
+      done: finished,
+    },
+  ]
+  const stepText: Record<Step, { title: string; hint: string }> = {
+    date: { title: t('ev.stepDateTitle'), hint: t('ev.stepDateHint') },
+    visit: { title: t('ev.stepVisitTitle'), hint: t('ev.stepVisitHint') },
+    done: { title: t('ev.stepDoneTitle'), hint: t('ev.stepDoneHint') },
+  }
+
+  const remindersSummary = data.upcomingNotifications[0]
+    ? t('ev.remindersNext', { date: fmtDateTime(data.upcomingNotifications[0].at) })
+    : effectiveRules.length === 0
+      ? t('ev.remindersOff')
+      : t('ev.remindersNone')
+  const detailsSummary =
+    [
+      data.event.responsibleUser?.name,
+      data.event.expectedCost != null ? `${data.event.expectedCost} €` : null,
+      isTyres ? data.event.tyreSize : null,
+      data.current?.notes,
+    ]
+      .filter(Boolean)
+      .join(' · ') || '—'
+  const historySummary =
+    data.history.length > 0
+      ? t('ev.historySummary', {
+          count: data.history.length,
+          date: fmt(data.history[0].completedAt),
+        })
+      : t('ev.historyEmpty')
+
+  const sectionRow = (k: Section, icon: React.ReactNode, title: string, summary: string) => (
+    <button
+      onClick={() => {
+        setSection(section === k ? null : k)
+        setMsg(null)
+      }}
+      aria-expanded={section === k}
+      className="w-full flex items-center gap-3 p-4 bg-pictus-onyx900 rounded-2xl border border-white/[0.06] hover:border-white/20 transition-colors text-left"
+    >
+      <span className="text-gray-400 shrink-0">{icon}</span>
+      <span className="font-medium shrink-0">{title}</span>
+      <span className="min-w-0 flex-1 text-right text-sm text-gray-400 truncate">{summary}</span>
+      <ChevronDown
+        className={`w-4 h-4 text-gray-500 shrink-0 transition-transform ${section === k ? 'rotate-180' : ''}`}
+      />
+    </button>
+  )
+
+  const saveButton = canModify && (
+    <button
+      onClick={saveTermin}
+      disabled={busy}
+      className="w-full bg-pictus-lime text-pictus-black font-semibold px-4 py-3 rounded-xl hover:bg-pictus-lime600 disabled:opacity-50 inline-flex items-center justify-center gap-2"
+    >
+      {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : t('common.save')}
+    </button>
   )
 
   return (
@@ -542,32 +639,55 @@ export default function CarCareEventDetailView({
           <ArrowLeft className="w-4 h-4" /> {vehName}
         </Link>
 
-        <header className="mb-5">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-3xl font-light">{data.event.name}</h1>
-            {statusBadge()}
+        <header className="mb-5 flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-3xl font-light">{data.event.name}</h1>
+              {statusBadge()}
+            </div>
+            <p className="text-gray-400 mt-1">
+              {vehLine} ·{' '}
+              {data.event.kind === 'LEGAL' ? t('ev.typeLegal') : t('ev.typeRecommended')}
+            </p>
           </div>
-          <p className="text-gray-400 mt-1">{vehLine}</p>
+          {canModify && !confirmDelete && (
+            <button
+              onClick={() => setConfirmDelete(true)}
+              aria-label={t('ev.delete')}
+              className="shrink-0 inline-flex items-center gap-2 text-sm text-red-400 border border-red-500/30 rounded-xl px-3 py-2 hover:bg-red-500/10"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span className="hidden sm:inline">{t('ev.delete')}</span>
+            </button>
+          )}
         </header>
 
-        <div className="flex gap-1 overflow-x-auto mb-6 border-b border-white/[0.06]">
-          {TABS.map((t) => (
-            <button
-              key={t.k}
-              onClick={() => {
-                setTab(t.k)
-                setMsg(null)
-              }}
-              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 text-sm border-b-2 -mb-px ${
-                tab === t.k
-                  ? 'border-pictus-lime text-pictus-white'
-                  : 'border-transparent text-gray-400 hover:text-pictus-white'
-              }`}
-            >
-              {t.icon} {t.label}
-            </button>
-          ))}
-        </div>
+        {confirmDelete && (
+          <div className="mb-5 rounded-2xl bg-red-500/10 border border-red-500/30 p-4 space-y-3">
+            <p className="text-sm text-gray-200">{t('ev.deleteConfirm')}</p>
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setConfirmDelete(false)}
+                className="px-4 py-2.5 rounded-xl border border-white/10 text-pictus-white hover:bg-white/5"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                onClick={deleteEvent}
+                disabled={deleting}
+                className="inline-flex items-center justify-center gap-2 bg-red-500/90 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-red-500 disabled:opacity-50"
+              >
+                {deleting ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" /> {t('ev.deleteConfirmBtn')}
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
 
         {msg && (
           <div
@@ -587,739 +707,737 @@ export default function CarCareEventDetailView({
           </div>
         )}
 
-        {tab === 'prehlad' && (
-          <>
-            <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5">
-              <Row label={t('ev.rowDue')} value={fmt(data.current?.dueDate ?? null)} />
-              <Row
-                label={t('ev.rowRecurrence')}
-                value={
-                  (RECURRENCE_KEYS[data.event.recurrenceType]
-                    ? t(RECURRENCE_KEYS[data.event.recurrenceType])
-                    : data.event.recurrenceType) +
-                  (data.event.intervalMonths
-                    ? ` · ${t('ev.monthsSuffix', { n: data.event.intervalMonths })}`
-                    : '')
-                }
-              />
-              <Row label={t('ev.rowResponsible')} value={data.event.responsibleUser?.name ?? '—'} />
-              <Row
-                label={t('ev.rowVisit')}
-                value={
-                  data.current?.appointment
-                    ? `${fmtDateTime(data.current.appointment.scheduledAt)}${data.current.appointment.provider ? ` · ${data.current.appointment.provider.name}` : ''}`
-                    : '—'
-                }
-              />
-              <Row
-                label={t('ev.estimate')}
-                value={data.event.expectedCost != null ? `${data.event.expectedCost} €` : '—'}
-              />
-              <Row
-                label={t('ev.actual')}
-                value={data.current?.actualCost != null ? `${data.current.actualCost} €` : '—'}
-              />
-              <Row
-                label={t('ev.rowType')}
-                value={data.event.kind === 'LEGAL' ? t('ev.typeLegal') : t('ev.typeRecommended')}
-              />
-              {isTyres && <Row label={t('ev.fieldTyreSize')} value={data.event.tyreSize || '—'} />}
-              {data.current?.notes && (
-                <div className="pt-3 mt-1 border-t border-white/[0.06]">
-                  <p className="text-sm text-gray-400 mb-1">{t('ev.fieldNotes')}</p>
-                  <p className="text-sm text-pictus-white whitespace-pre-wrap">
-                    {data.current.notes}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {data.current && (
-              <div className="mt-4 bg-pictus-lime/5 rounded-2xl border border-pictus-lime/20 p-5">
-                <div className="flex items-center gap-2 mb-1">
-                  <Bell className="w-4 h-4 text-pictus-lime" />
-                  <h3 className="text-sm font-medium text-pictus-lime">
-                    {t('ev.upcomingNotifications')}
-                  </h3>
-                </div>
-                <p className="text-xs text-gray-400 mb-3">{t('ev.upcomingNotificationsHint')}</p>
-                {data.upcomingNotifications.length > 0 ? (
-                  <ul className="space-y-2">
-                    {data.upcomingNotifications.map((n, i) => (
-                      <li
-                        key={i}
-                        className="flex items-center justify-between gap-3 py-1.5 border-b border-white/[0.06] last:border-0"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-pictus-lime">
-                            {fmtDateTime(n.at)}
-                          </p>
-                          <p className="text-xs text-gray-500 truncate">
-                            {n.stages.map(stageLabel).join(' · ')}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1.5 text-gray-400 shrink-0">
-                          {n.channels.map((c) => {
-                            const ch = CHANNELS.find((x) => x.key === c)
-                            return (
-                              <span key={c} title={ch ? t(ch.labelKey) : c}>
-                                {ch?.icon ?? c}
-                              </span>
-                            )
-                          })}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-gray-400">{t('ev.upcomingNotificationsNone')}</p>
-                )}
-              </div>
-            )}
-          </>
-        )}
-
-        {tab === 'termin' && (
-          <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5 space-y-4">
-            <div>
-              <label className={label}>{t('addEvent.name')}</label>
-              <input
-                className={input}
-                value={name}
-                maxLength={120}
-                onChange={(e) => setName(e.target.value)}
-                disabled={!canModify}
-              />
-            </div>
-            <div>
-              <label className={label}>{t('ev.rowDue')}</label>
-              <input
-                type="date"
-                className={input}
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                disabled={!canModify}
-              />
-            </div>
-            <div>
-              <label className={label}>{t('ev.rowRecurrence')}</label>
-              <select
-                className={input}
-                value={recurrenceType}
-                onChange={(e) => setRecurrenceType(e.target.value)}
-                disabled={!canModify}
-              >
-                {Object.entries(RECURRENCE_KEYS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {t(v)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {needsMonths && !hasIntervalDays && (
-              <div>
-                <label className={label}>{t('ev.fieldIntervalMonths')}</label>
-                <input
-                  type="number"
-                  min={1}
-                  onFocus={selectOnFocus}
-                  className={input}
-                  value={intervalMonths}
-                  onChange={(e) => setIntervalMonths(e.target.value.replace(/[^0-9]/g, ''))}
-                  disabled={!canModify}
-                />
-              </div>
-            )}
-            {needsKm && (
-              <div>
-                <label className={label}>{t('ev.fieldIntervalKm')}</label>
-                <input
-                  type="number"
-                  min={1}
-                  onFocus={selectOnFocus}
-                  className={input}
-                  value={intervalKm}
-                  onChange={(e) => setIntervalKm(e.target.value.replace(/[^0-9]/g, ''))}
-                  disabled={!canModify}
-                />
-              </div>
-            )}
-            {needsSeasonal && (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className={label}>{t('ev.fieldSeasonalMonth')}</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={12}
-                    onFocus={selectOnFocus}
-                    className={input}
-                    value={seasonalMonth}
-                    onChange={(e) => setSeasonalMonth(e.target.value.replace(/[^0-9]/g, ''))}
-                    disabled={!canModify}
-                  />
-                </div>
-                <div>
-                  <label className={label}>{t('ev.fieldSeasonalDay')}</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={31}
-                    onFocus={selectOnFocus}
-                    className={input}
-                    value={seasonalDay}
-                    onChange={(e) => setSeasonalDay(e.target.value.replace(/[^0-9]/g, ''))}
-                    disabled={!canModify}
-                  />
-                </div>
-              </div>
-            )}
-            <div>
-              <label className={label}>{t('ev.rowResponsible')}</label>
-              <select
-                className={input}
-                value={responsibleUserId}
-                onChange={(e) => setResponsibleUserId(e.target.value)}
-                disabled={!canModify}
-              >
-                <option value="">—</option>
-                {data.members.map((m) => (
-                  <option key={m.userId} value={m.userId}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={label}>{t('ev.fieldPreferredProvider')}</label>
-                <select
-                  className={input}
-                  value={preferredProviderId}
-                  onChange={(e) => setPreferredProviderId(e.target.value)}
-                  disabled={!canModify}
-                >
-                  <option value="">—</option>
-                  {data.providers.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={label}>{t('ev.fieldExpectedCostEur')}</label>
-                <input
-                  type="number"
-                  onFocus={selectOnFocus}
-                  className={input}
-                  value={expectedCost}
-                  onChange={(e) => setExpectedCost(e.target.value)}
-                  disabled={!canModify}
-                />
-              </div>
-            </div>
-            {isTyres && (
-              <div>
-                <label className={label}>
-                  {t('ev.fieldTyreSize')}
-                  <span className="ml-1 text-gray-500">({t('common.optional')})</span>
-                </label>
-                <input
-                  className={input}
-                  placeholder={t('ev.tyreSizePlaceholder')}
-                  maxLength={40}
-                  value={tyreSize}
-                  onChange={(e) => setTyreSize(e.target.value)}
-                  disabled={!canModify}
-                />
-              </div>
-            )}
-            <div>
-              <label className={label}>
-                {t('ev.fieldNotes')}
-                <span className="ml-1 text-gray-500">({t('common.optional')})</span>
-              </label>
-              <textarea
-                className={`${input} min-h-[80px] resize-y`}
-                placeholder={t('ev.notesPlaceholder')}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                disabled={!canModify}
-              />
-            </div>
-            {canModify && (
+        <div className={`grid gap-2 mb-4 ${steps.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {steps.map((s, i) => {
+            const selected = !finished && step === s.k
+            const isNext = !finished && nextStep === s.k
+            return (
               <button
-                onClick={saveTermin}
-                disabled={busy}
-                className="w-full bg-pictus-lime text-pictus-black font-semibold px-4 py-3 rounded-xl hover:bg-pictus-lime600 disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                key={s.k}
+                onClick={() => {
+                  setStepChoice(s.k)
+                  setMsg(null)
+                }}
+                disabled={finished}
+                aria-current={selected ? 'step' : undefined}
+                className={`min-w-0 text-left flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-3 sm:p-4 rounded-2xl bg-pictus-onyx900 border-2 transition-colors ${
+                  selected ? 'border-pictus-lime' : 'border-white/[0.06] hover:border-white/20'
+                }`}
               >
-                {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : t('common.save')}
+                <span
+                  className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-2xl font-semibold ${
+                    s.done
+                      ? 'bg-pictus-lime/15 text-pictus-lime'
+                      : isNext
+                        ? 'bg-pictus-lime text-pictus-black'
+                        : 'bg-white/5 text-gray-400'
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 font-medium text-pictus-white">
+                    {s.label}
+                    {s.done && <Check className="w-4 h-4 text-pictus-lime shrink-0" />}
+                  </span>
+                  {s.value && (
+                    <span className="block text-sm text-gray-400 line-clamp-2">{s.value}</span>
+                  )}
+                </span>
               </button>
-            )}
+            )
+          })}
+        </div>
 
-            {canModify && (
-              <div className="border-t border-white/[0.06] pt-4 mt-2">
-                {confirmDelete ? (
-                  <div className="space-y-2">
-                    <p className="text-sm text-gray-300">{t('ev.deleteConfirm')}</p>
-                    <div className="flex gap-2 justify-end">
-                      <button
-                        onClick={() => setConfirmDelete(false)}
-                        className="px-4 py-2.5 rounded-xl border border-white/10 text-pictus-white hover:bg-white/5"
-                      >
-                        {t('common.cancel')}
-                      </button>
-                      <button
-                        onClick={deleteEvent}
-                        disabled={deleting}
-                        className="inline-flex items-center justify-center gap-2 bg-red-500/90 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-red-500 disabled:opacity-50"
-                      >
-                        {deleting ? (
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                        ) : (
-                          <>
-                            <Trash2 className="w-4 h-4" /> {t('ev.deleteConfirmBtn')}
-                          </>
-                        )}
-                      </button>
+        {finished ? (
+          <div className="mb-6 flex items-center gap-2 rounded-2xl bg-pictus-lime/10 border border-pictus-lime/30 p-4 text-sm text-pictus-lime">
+            <Check className="w-4 h-4 shrink-0" /> {t('ev.stepAllDone')}
+          </div>
+        ) : (
+          <div className="mb-6 bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5 space-y-4">
+            <div>
+              <h2 className="text-lg font-medium">
+                {steps.findIndex((s) => s.k === step) + 1}. {stepText[step].title}
+              </h2>
+              <p className="text-sm text-gray-400">{stepText[step].hint}</p>
+            </div>
+
+            {step === 'date' && (
+              <>
+                <div>
+                  <label className={label}>{t('ev.rowDue')}</label>
+                  <input
+                    type="date"
+                    className={input}
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    disabled={!canModify}
+                  />
+                </div>
+                <div>
+                  <label className={label}>{t('ev.rowRecurrence')}</label>
+                  <select
+                    className={input}
+                    value={recurrenceType}
+                    onChange={(e) => setRecurrenceType(e.target.value)}
+                    disabled={!canModify}
+                  >
+                    {Object.entries(RECURRENCE_KEYS).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {t(v)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {needsMonths && !hasIntervalDays && (
+                  <div>
+                    <label className={label}>{t('ev.fieldIntervalMonths')}</label>
+                    <input
+                      type="number"
+                      min={1}
+                      onFocus={selectOnFocus}
+                      className={input}
+                      value={intervalMonths}
+                      onChange={(e) => setIntervalMonths(e.target.value.replace(/[^0-9]/g, ''))}
+                      disabled={!canModify}
+                    />
+                  </div>
+                )}
+                {needsKm && (
+                  <div>
+                    <label className={label}>{t('ev.fieldIntervalKm')}</label>
+                    <input
+                      type="number"
+                      min={1}
+                      onFocus={selectOnFocus}
+                      className={input}
+                      value={intervalKm}
+                      onChange={(e) => setIntervalKm(e.target.value.replace(/[^0-9]/g, ''))}
+                      disabled={!canModify}
+                    />
+                  </div>
+                )}
+                {needsSeasonal && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className={label}>{t('ev.fieldSeasonalMonth')}</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={12}
+                        onFocus={selectOnFocus}
+                        className={input}
+                        value={seasonalMonth}
+                        onChange={(e) => setSeasonalMonth(e.target.value.replace(/[^0-9]/g, ''))}
+                        disabled={!canModify}
+                      />
+                    </div>
+                    <div>
+                      <label className={label}>{t('ev.fieldSeasonalDay')}</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={31}
+                        onFocus={selectOnFocus}
+                        className={input}
+                        value={seasonalDay}
+                        onChange={(e) => setSeasonalDay(e.target.value.replace(/[^0-9]/g, ''))}
+                        disabled={!canModify}
+                      />
                     </div>
                   </div>
-                ) : (
-                  <button
-                    onClick={() => setConfirmDelete(true)}
-                    className="inline-flex items-center gap-2 text-sm text-red-400 hover:text-red-300"
-                  >
-                    <Trash2 className="w-4 h-4" /> {t('ev.delete')}
-                  </button>
                 )}
-              </div>
+                {saveButton}
+              </>
             )}
-          </div>
-        )}
 
-        {tab === 'notif' && (
-          <div className="space-y-5">
-            <div className="space-y-5 max-w-3xl">
-              {inherited && (
-                <div className="flex items-start gap-2 rounded-2xl bg-pictus-lime/5 border border-pictus-lime/20 p-4 text-sm text-gray-300">
-                  <Info className="w-4 h-4 text-pictus-lime shrink-0 mt-0.5" />
-                  <p>
-                    {t('ev.inheritedNote')}{' '}
-                    <Link
-                      href="/client/my-fleet/notifications"
-                      className="text-pictus-lime hover:text-pictus-lime600"
-                    >
-                      {t('recipients.manageDefaults')}
-                    </Link>
-                  </p>
-                </div>
-              )}
-              <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="font-medium">{t('ev.notifTitle')}</h2>
-                    <p className="text-sm text-gray-400">{t('ev.notifSub')}</p>
+            {step === 'visit' && (
+              <>
+                {data.current?.appointment && (
+                  <div className="rounded-xl bg-pictus-lime/10 border border-pictus-lime/30 p-3 text-sm text-pictus-lime">
+                    {t('ev.scheduledFor', {
+                      date: fmtDateTime(data.current.appointment.scheduledAt),
+                    })}
+                    {data.current.appointment.provider
+                      ? ` · ${data.current.appointment.provider.name}`
+                      : ''}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="hidden sm:inline text-xs text-gray-400">
-                      {t('ev.masterToggle')}
-                    </span>
-                    <Toggle
-                      on={notifActive}
+                )}
+                <div>
+                  <label className={label}>{t('ev.fieldVisitDateTime')}</label>
+                  <input
+                    type="datetime-local"
+                    className={input}
+                    value={apptAt}
+                    onChange={(e) => setApptAt(e.target.value)}
+                    disabled={!canModify}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={label}>{t('ev.fieldProvider')}</label>
+                    <select
+                      className={input}
+                      value={apptProvider}
+                      onChange={(e) => setApptProvider(e.target.value)}
                       disabled={!canModify}
-                      onClick={() => setNotifActive((v) => !v)}
+                    >
+                      <option value="">—</option>
+                      {data.providers.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={label}>{t('ev.fieldEstCostEur')}</label>
+                    <input
+                      type="number"
+                      onFocus={selectOnFocus}
+                      className={input}
+                      value={apptCost}
+                      onChange={(e) => setApptCost(e.target.value)}
+                      disabled={!canModify}
                     />
                   </div>
                 </div>
-                <div
-                  className={`space-y-3 mt-4 ${notifActive ? '' : 'opacity-40 pointer-events-none'}`}
-                >
-                  {STAGE_UI.map((s) => (
-                    <div
-                      key={s.stage}
-                      className="flex items-center gap-3 py-2 border-b border-white/[0.06] last:border-0"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-pictus-white text-sm font-medium inline-flex items-center gap-1.5">
-                          {t(s.labelKey)}
-                          <InfoTip text={t(s.hintKey)} />
+                {canModify &&
+                  (confirmOverwrite ? (
+                    <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 space-y-3">
+                      <div className="flex items-start gap-2 text-sm text-amber-200">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <p>
+                          {t('ev.overwriteBookingWarning', {
+                            date: data.current?.appointment
+                              ? fmtDateTime(data.current.appointment.scheduledAt)
+                              : '',
+                          })}
                         </p>
-                        <p className="text-xs text-gray-500">{t(s.hintKey)}</p>
                       </div>
-                      {s.lead && stages[s.stage].active && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          <input
-                            type="number"
-                            onFocus={selectOnFocus}
-                            className="w-16 bg-pictus-black/40 border border-white/10 rounded-lg px-2 py-1 text-sm text-pictus-white"
-                            value={stages[s.stage].leadDays}
-                            onChange={(e) =>
-                              setStages((p) => ({
-                                ...p,
-                                [s.stage]: { ...p[s.stage], leadDays: Number(e.target.value) },
-                              }))
-                            }
-                            disabled={!canModify}
-                          />
-                          <span className="text-xs text-gray-500">{t('ev.daysBefore')}</span>
-                        </div>
-                      )}
-                      <Toggle
-                        on={stages[s.stage].active}
-                        disabled={!canModify}
-                        onClick={() =>
-                          setStages((p) => ({
-                            ...p,
-                            [s.stage]: { ...p[s.stage], active: !p[s.stage].active },
-                          }))
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5">
-                <h2 className="font-medium mb-1">{t('ev.channelsTitle')}</h2>
-                <p className="text-sm text-gray-400 mb-4">{t('ev.channelsSub')}</p>
-                <div className={notifActive ? '' : 'opacity-40 pointer-events-none'}>
-                  <div className="grid grid-cols-3 gap-2">
-                    {CHANNELS.filter((c) => c.key !== 'IN_APP').map((c) => {
-                      const on = channels.has(c.key)
-                      return (
+                      <div className="flex gap-2 justify-end">
                         <button
-                          key={c.key}
-                          disabled={!canModify}
-                          onClick={() =>
-                            setChannels((prev) => {
-                              const n = new Set(prev)
-                              if (n.has(c.key)) n.delete(c.key)
-                              else n.add(c.key)
-                              return n
-                            })
-                          }
-                          className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-sm ${
-                            on
-                              ? 'bg-pictus-lime/15 text-pictus-lime border-pictus-lime/30'
-                              : 'bg-white/5 text-gray-300 border-white/10'
-                          } disabled:opacity-50`}
+                          onClick={() => setConfirmOverwrite(false)}
+                          disabled={busy}
+                          className="px-4 py-2.5 rounded-xl border border-white/10 text-pictus-white hover:bg-white/5 disabled:opacity-50"
                         >
-                          {c.icon} {t(c.labelKey)}
+                          {t('common.cancel')}
                         </button>
-                      )
-                    })}
-                  </div>
-                  <div className="flex items-center justify-between gap-2 mt-3 text-xs">
-                    <span className="inline-flex items-center gap-1.5 text-gray-500">
-                      <Info className="w-3.5 h-3.5 shrink-0" /> {t('ev.verifiedContactsNote')}
-                    </span>
-                    <Link
-                      href="/client/my-fleet/garage"
-                      className="shrink-0 text-pictus-lime hover:text-pictus-lime600"
+                        <button
+                          onClick={book}
+                          disabled={busy}
+                          className="inline-flex items-center justify-center gap-2 bg-amber-500 text-pictus-black font-semibold px-5 py-2.5 rounded-xl hover:bg-amber-400 disabled:opacity-50"
+                        >
+                          {busy ? (
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                          ) : (
+                            t('ev.overwriteBookingConfirm')
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={book}
+                      disabled={busy || !data.current}
+                      className="w-full bg-pictus-lime text-pictus-black font-semibold px-4 py-3 rounded-xl hover:bg-pictus-lime600 disabled:opacity-50 inline-flex items-center justify-center gap-2"
                     >
-                      {t('ev.manageContacts')} →
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5">
-                <h2 className="font-medium mb-1">{t('recipients.title')}</h2>
-                <p className="text-sm text-gray-400 mb-4">{t('recipients.eventSubtitle')}</p>
-                {recipientPool.length === 0 ? (
-                  <p className="inline-flex items-center gap-1.5 text-sm text-gray-500">
-                    <Info className="w-4 h-4 shrink-0" /> {t('recipients.empty')}
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {recipientPool.map((m) => {
-                      const on = !excluded.has(m.userId)
-                      return (
-                        <button
-                          key={m.userId}
-                          type="button"
-                          disabled={!canModify}
-                          onClick={() =>
-                            setExcluded((prev) => {
-                              const n = new Set(prev)
-                              if (n.has(m.userId)) n.delete(m.userId)
-                              else n.add(m.userId)
-                              return n
-                            })
-                          }
-                          className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border text-sm ${
-                            on
-                              ? 'bg-pictus-lime/15 text-pictus-white border-pictus-lime/30'
-                              : 'bg-white/5 text-gray-500 border-white/10'
-                          } disabled:opacity-50`}
-                        >
-                          <span className="inline-flex items-center gap-2 min-w-0">
-                            <UserIcon className="w-4 h-4 shrink-0 text-gray-400" />
-                            <span className="truncate">{m.name}</span>
-                          </span>
-                          {on && <Check className="w-4 h-4 text-pictus-lime shrink-0" />}
-                        </button>
-                      )
-                    })}
-                  </div>
+                      {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : t('ev.confirmBooking')}
+                    </button>
+                  ))}
+                {canModify && !data.current?.appointment && !confirmOverwrite && (
+                  <button
+                    onClick={() => setStepChoice('done')}
+                    className="w-full text-sm text-gray-400 hover:text-pictus-white py-1"
+                  >
+                    {t('ev.skipStep')}
+                  </button>
                 )}
-                <Link
-                  href="/client/my-fleet/notifications"
-                  className="mt-3 inline-block text-xs text-pictus-lime hover:text-pictus-lime600"
-                >
-                  {t('recipients.manageDefaults')} →
-                </Link>
-              </div>
+              </>
+            )}
 
-              <div
-                className={`bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5 space-y-4 ${notifActive ? '' : 'opacity-40 pointer-events-none'}`}
-              >
-                <h2 className="font-medium">{t('ev.advanced')}</h2>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1">
-                    <p className="text-sm text-pictus-white">{t('ev.repeatReminder')}</p>
-                    <p className="text-xs text-gray-500">{t('ev.repeatReminderHint')}</p>
+            {step === 'done' && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={label}>{t('ev.fieldDate')}</label>
+                    <input
+                      type="date"
+                      className={input}
+                      value={doneDate}
+                      onChange={(e) => setDoneDate(e.target.value)}
+                      disabled={!canModify}
+                    />
                   </div>
-                  {repeatOn && (
-                    <div className="flex items-center gap-1 text-sm">
-                      <span className="text-gray-500">{t('ev.every')}</span>
-                      <input
-                        type="number"
-                        onFocus={selectOnFocus}
-                        min={1}
-                        className="w-14 bg-pictus-black/40 border border-white/10 rounded-lg px-2 py-1"
-                        value={repeatDays}
-                        onChange={(e) => setRepeatDays(e.target.value)}
-                        disabled={!canModify}
-                      />
-                      <span className="text-gray-500">{t('ev.days')}</span>
-                    </div>
-                  )}
-                  <Toggle
-                    on={repeatOn}
-                    disabled={!canModify}
-                    onClick={() => setRepeatOn((v) => !v)}
-                  />
+                  <div>
+                    <label className={label}>{t('ev.fieldMileageState')}</label>
+                    <input
+                      type="number"
+                      onFocus={selectOnFocus}
+                      className={input}
+                      value={doneMileage}
+                      onChange={(e) => setDoneMileage(e.target.value)}
+                      disabled={!canModify}
+                    />
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            {canModify && (
-              <div className="flex flex-col sm:flex-row gap-2">
-                <button
-                  onClick={resetDefaults}
-                  disabled={busy}
-                  className="px-4 py-3 rounded-xl border border-white/10 text-gray-300 hover:bg-white/5 disabled:opacity-50"
-                >
-                  {t('ev.resetDefaults')}
-                </button>
-                <div className="hidden sm:block flex-1" />
-                <button
-                  onClick={cancelNotif}
-                  disabled={busy}
-                  className="px-4 py-3 rounded-xl border border-white/10 text-pictus-white hover:bg-white/5 disabled:opacity-50"
-                >
-                  {t('common.cancel')}
-                </button>
-                <button
-                  onClick={saveNotif}
-                  disabled={busy}
-                  className="bg-pictus-lime text-pictus-black font-semibold px-6 py-3 rounded-xl hover:bg-pictus-lime600 disabled:opacity-50 inline-flex items-center justify-center gap-2"
-                >
-                  {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : t('ev.saveNotif')}
-                </button>
-              </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={label}>{t('ev.fieldPriceEur')}</label>
+                    <input
+                      type="number"
+                      onFocus={selectOnFocus}
+                      className={input}
+                      value={doneCost}
+                      onChange={(e) => setDoneCost(e.target.value)}
+                      disabled={!canModify}
+                    />
+                  </div>
+                  <div>
+                    <label className={label}>{t('ev.fieldNote')}</label>
+                    <input
+                      className={input}
+                      value={doneNotes}
+                      onChange={(e) => setDoneNotes(e.target.value)}
+                      disabled={!canModify}
+                    />
+                  </div>
+                </div>
+                {canModify && (
+                  <button
+                    onClick={complete}
+                    disabled={busy || !data.current}
+                    className="w-full bg-pictus-lime text-pictus-black font-semibold px-4 py-3 rounded-xl hover:bg-pictus-lime600 disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                  >
+                    {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : t('ev.markDone')}
+                  </button>
+                )}
+              </>
             )}
           </div>
         )}
 
-        {tab === 'navsteva' && (
-          <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5 space-y-4">
-            {data.current?.appointment && (
-              <div className="rounded-xl bg-pictus-lime/10 border border-pictus-lime/30 p-3 text-sm text-pictus-lime">
-                {t('ev.scheduledFor', { date: fmtDateTime(data.current.appointment.scheduledAt) })}
-                {data.current.appointment.provider
-                  ? ` · ${data.current.appointment.provider.name}`
-                  : ''}
-              </div>
-            )}
-            <div>
-              <label className={label}>{t('ev.fieldVisitDateTime')}</label>
-              <input
-                type="datetime-local"
-                className={input}
-                value={apptAt}
-                onChange={(e) => setApptAt(e.target.value)}
-                disabled={!canModify}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={label}>{t('ev.fieldProvider')}</label>
-                <select
-                  className={input}
-                  value={apptProvider}
-                  onChange={(e) => setApptProvider(e.target.value)}
-                  disabled={!canModify}
-                >
-                  <option value="">—</option>
-                  {data.providers.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={label}>{t('ev.fieldEstCostEur')}</label>
-                <input
-                  type="number"
-                  onFocus={selectOnFocus}
-                  className={input}
-                  value={apptCost}
-                  onChange={(e) => setApptCost(e.target.value)}
-                  disabled={!canModify}
-                />
-              </div>
-            </div>
-            {canModify &&
-              (confirmOverwrite ? (
-                <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 space-y-3">
-                  <div className="flex items-start gap-2 text-sm text-amber-200">
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <p>
-                      {t('ev.overwriteBookingWarning', {
-                        date: data.current?.appointment
-                          ? fmtDateTime(data.current.appointment.scheduledAt)
-                          : '',
-                      })}
-                    </p>
+        <div className="space-y-2">
+          {sectionRow('notif', <Bell className="w-5 h-5" />, t('ev.tabNotif'), remindersSummary)}
+          {section === 'notif' && (
+            <div className="pt-2 pb-4 space-y-5">
+              {data.current && (
+                <div className="bg-pictus-lime/5 rounded-2xl border border-pictus-lime/20 p-5">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Bell className="w-4 h-4 text-pictus-lime" />
+                    <h3 className="text-sm font-medium text-pictus-lime">
+                      {t('ev.upcomingNotifications')}
+                    </h3>
                   </div>
-                  <div className="flex gap-2 justify-end">
+                  <p className="text-xs text-gray-400 mb-3">{t('ev.upcomingNotificationsHint')}</p>
+                  {data.upcomingNotifications.length > 0 ? (
+                    <ul className="space-y-2">
+                      {data.upcomingNotifications.map((n, i) => (
+                        <li
+                          key={i}
+                          className="flex items-center justify-between gap-3 py-1.5 border-b border-white/[0.06] last:border-0"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-pictus-lime">
+                              {fmtDateTime(n.at)}
+                            </p>
+                            <p className="text-xs text-gray-500 truncate">
+                              {n.stages.map(stageLabel).join(' · ')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-gray-400 shrink-0">
+                            {n.channels.map((c) => {
+                              const ch = CHANNELS.find((x) => x.key === c)
+                              return (
+                                <span key={c} title={ch ? t(ch.labelKey) : c}>
+                                  {ch?.icon ?? c}
+                                </span>
+                              )
+                            })}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-gray-400">{t('ev.upcomingNotificationsNone')}</p>
+                  )}
+                </div>
+              )}
+              <div className="space-y-5">
+                <div className="space-y-5 max-w-3xl">
+                  {inherited && (
+                    <div className="flex items-start gap-2 rounded-2xl bg-pictus-lime/5 border border-pictus-lime/20 p-4 text-sm text-gray-300">
+                      <Info className="w-4 h-4 text-pictus-lime shrink-0 mt-0.5" />
+                      <p>
+                        {t('ev.inheritedNote')}{' '}
+                        <Link
+                          href="/client/my-fleet/notifications"
+                          className="text-pictus-lime hover:text-pictus-lime600"
+                        >
+                          {t('recipients.manageDefaults')}
+                        </Link>
+                      </p>
+                    </div>
+                  )}
+                  <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h2 className="font-medium">{t('ev.notifTitle')}</h2>
+                        <p className="text-sm text-gray-400">{t('ev.notifSub')}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="hidden sm:inline text-xs text-gray-400">
+                          {t('ev.masterToggle')}
+                        </span>
+                        <Toggle
+                          on={notifActive}
+                          disabled={!canModify}
+                          onClick={() => setNotifActive((v) => !v)}
+                        />
+                      </div>
+                    </div>
+                    <div
+                      className={`space-y-3 mt-4 ${notifActive ? '' : 'opacity-40 pointer-events-none'}`}
+                    >
+                      {STAGE_UI.map((s) => (
+                        <div
+                          key={s.stage}
+                          className="flex items-center gap-3 py-2 border-b border-white/[0.06] last:border-0"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-pictus-white text-sm font-medium inline-flex items-center gap-1.5">
+                              {t(s.labelKey)}
+                              <InfoTip text={t(s.hintKey)} />
+                            </p>
+                            <p className="text-xs text-gray-500">{t(s.hintKey)}</p>
+                          </div>
+                          {s.lead && stages[s.stage].active && (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <input
+                                type="number"
+                                onFocus={selectOnFocus}
+                                className="w-16 bg-pictus-black/40 border border-white/10 rounded-lg px-2 py-1 text-sm text-pictus-white"
+                                value={stages[s.stage].leadDays}
+                                onChange={(e) =>
+                                  setStages((p) => ({
+                                    ...p,
+                                    [s.stage]: { ...p[s.stage], leadDays: Number(e.target.value) },
+                                  }))
+                                }
+                                disabled={!canModify}
+                              />
+                              <span className="text-xs text-gray-500">{t('ev.daysBefore')}</span>
+                            </div>
+                          )}
+                          <Toggle
+                            on={stages[s.stage].active}
+                            disabled={!canModify}
+                            onClick={() =>
+                              setStages((p) => ({
+                                ...p,
+                                [s.stage]: { ...p[s.stage], active: !p[s.stage].active },
+                              }))
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5">
+                    <h2 className="font-medium mb-1">{t('ev.channelsTitle')}</h2>
+                    <p className="text-sm text-gray-400 mb-4">{t('ev.channelsSub')}</p>
+                    <div className={notifActive ? '' : 'opacity-40 pointer-events-none'}>
+                      <div className="grid grid-cols-3 gap-2">
+                        {CHANNELS.filter((c) => c.key !== 'IN_APP').map((c) => {
+                          const on = channels.has(c.key)
+                          return (
+                            <button
+                              key={c.key}
+                              disabled={!canModify}
+                              onClick={() =>
+                                setChannels((prev) => {
+                                  const n = new Set(prev)
+                                  if (n.has(c.key)) n.delete(c.key)
+                                  else n.add(c.key)
+                                  return n
+                                })
+                              }
+                              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-sm ${
+                                on
+                                  ? 'bg-pictus-lime/15 text-pictus-lime border-pictus-lime/30'
+                                  : 'bg-white/5 text-gray-300 border-white/10'
+                              } disabled:opacity-50`}
+                            >
+                              {c.icon} {t(c.labelKey)}
+                            </button>
+                          )
+                        })}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 mt-3 text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-gray-500">
+                          <Info className="w-3.5 h-3.5 shrink-0" /> {t('ev.verifiedContactsNote')}
+                        </span>
+                        <Link
+                          href="/client/my-fleet/garage"
+                          className="shrink-0 text-pictus-lime hover:text-pictus-lime600"
+                        >
+                          {t('ev.manageContacts')} →
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5">
+                    <h2 className="font-medium mb-1">{t('recipients.title')}</h2>
+                    <p className="text-sm text-gray-400 mb-4">{t('recipients.eventSubtitle')}</p>
+                    {recipientPool.length === 0 ? (
+                      <p className="inline-flex items-center gap-1.5 text-sm text-gray-500">
+                        <Info className="w-4 h-4 shrink-0" /> {t('recipients.empty')}
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {recipientPool.map((m) => {
+                          const on = !excluded.has(m.userId)
+                          return (
+                            <button
+                              key={m.userId}
+                              type="button"
+                              disabled={!canModify}
+                              onClick={() =>
+                                setExcluded((prev) => {
+                                  const n = new Set(prev)
+                                  if (n.has(m.userId)) n.delete(m.userId)
+                                  else n.add(m.userId)
+                                  return n
+                                })
+                              }
+                              className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border text-sm ${
+                                on
+                                  ? 'bg-pictus-lime/15 text-pictus-white border-pictus-lime/30'
+                                  : 'bg-white/5 text-gray-500 border-white/10'
+                              } disabled:opacity-50`}
+                            >
+                              <span className="inline-flex items-center gap-2 min-w-0">
+                                <UserIcon className="w-4 h-4 shrink-0 text-gray-400" />
+                                <span className="truncate">{m.name}</span>
+                              </span>
+                              {on && <Check className="w-4 h-4 text-pictus-lime shrink-0" />}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                    <Link
+                      href="/client/my-fleet/notifications"
+                      className="mt-3 inline-block text-xs text-pictus-lime hover:text-pictus-lime600"
+                    >
+                      {t('recipients.manageDefaults')} →
+                    </Link>
+                  </div>
+
+                  <div
+                    className={`bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5 space-y-4 ${notifActive ? '' : 'opacity-40 pointer-events-none'}`}
+                  >
+                    <h2 className="font-medium">{t('ev.advanced')}</h2>
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1">
+                        <p className="text-sm text-pictus-white">{t('ev.repeatReminder')}</p>
+                        <p className="text-xs text-gray-500">{t('ev.repeatReminderHint')}</p>
+                      </div>
+                      {repeatOn && (
+                        <div className="flex items-center gap-1 text-sm">
+                          <span className="text-gray-500">{t('ev.every')}</span>
+                          <input
+                            type="number"
+                            onFocus={selectOnFocus}
+                            min={1}
+                            className="w-14 bg-pictus-black/40 border border-white/10 rounded-lg px-2 py-1"
+                            value={repeatDays}
+                            onChange={(e) => setRepeatDays(e.target.value)}
+                            disabled={!canModify}
+                          />
+                          <span className="text-gray-500">{t('ev.days')}</span>
+                        </div>
+                      )}
+                      <Toggle
+                        on={repeatOn}
+                        disabled={!canModify}
+                        onClick={() => setRepeatOn((v) => !v)}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {canModify && (
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <button
-                      onClick={() => setConfirmOverwrite(false)}
+                      onClick={resetDefaults}
                       disabled={busy}
-                      className="px-4 py-2.5 rounded-xl border border-white/10 text-pictus-white hover:bg-white/5 disabled:opacity-50"
+                      className="px-4 py-3 rounded-xl border border-white/10 text-gray-300 hover:bg-white/5 disabled:opacity-50"
+                    >
+                      {t('ev.resetDefaults')}
+                    </button>
+                    <div className="hidden sm:block flex-1" />
+                    <button
+                      onClick={cancelNotif}
+                      disabled={busy}
+                      className="px-4 py-3 rounded-xl border border-white/10 text-pictus-white hover:bg-white/5 disabled:opacity-50"
                     >
                       {t('common.cancel')}
                     </button>
                     <button
-                      onClick={book}
+                      onClick={saveNotif}
                       disabled={busy}
-                      className="inline-flex items-center justify-center gap-2 bg-amber-500 text-pictus-black font-semibold px-5 py-2.5 rounded-xl hover:bg-amber-400 disabled:opacity-50"
+                      className="bg-pictus-lime text-pictus-black font-semibold px-6 py-3 rounded-xl hover:bg-pictus-lime600 disabled:opacity-50 inline-flex items-center justify-center gap-2"
                     >
-                      {busy ? (
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                      ) : (
-                        t('ev.overwriteBookingConfirm')
-                      )}
+                      {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : t('ev.saveNotif')}
                     </button>
                   </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {sectionRow(
+            'details',
+            <ClipboardList className="w-5 h-5" />,
+            t('ev.rowDetails'),
+            detailsSummary,
+          )}
+          {section === 'details' && (
+            <div className="pt-2 pb-4">
+              <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5 space-y-4">
+                <div>
+                  <label className={label}>{t('addEvent.name')}</label>
+                  <input
+                    className={input}
+                    value={name}
+                    maxLength={120}
+                    onChange={(e) => setName(e.target.value)}
+                    disabled={!canModify}
+                  />
                 </div>
-              ) : (
-                <button
-                  onClick={book}
-                  disabled={busy || !data.current}
-                  className="w-full bg-pictus-lime text-pictus-black font-semibold px-4 py-3 rounded-xl hover:bg-pictus-lime600 disabled:opacity-50 inline-flex items-center justify-center gap-2"
-                >
-                  {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : t('ev.confirmBooking')}
-                </button>
-              ))}
-          </div>
-        )}
-
-        {tab === 'dokoncenie' && (
-          <div className="bg-pictus-onyx900 rounded-2xl border border-white/[0.06] p-5 space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={label}>{t('ev.fieldDate')}</label>
-                <input
-                  type="date"
-                  className={input}
-                  value={doneDate}
-                  onChange={(e) => setDoneDate(e.target.value)}
-                  disabled={!canModify}
-                />
-              </div>
-              <div>
-                <label className={label}>{t('ev.fieldMileageState')}</label>
-                <input
-                  type="number"
-                  onFocus={selectOnFocus}
-                  className={input}
-                  value={doneMileage}
-                  onChange={(e) => setDoneMileage(e.target.value)}
-                  disabled={!canModify}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={label}>{t('ev.fieldPriceEur')}</label>
-                <input
-                  type="number"
-                  onFocus={selectOnFocus}
-                  className={input}
-                  value={doneCost}
-                  onChange={(e) => setDoneCost(e.target.value)}
-                  disabled={!canModify}
-                />
-              </div>
-              <div>
-                <label className={label}>{t('ev.fieldNote')}</label>
-                <input
-                  className={input}
-                  value={doneNotes}
-                  onChange={(e) => setDoneNotes(e.target.value)}
-                  disabled={!canModify}
-                />
-              </div>
-            </div>
-            {canModify && (
-              <button
-                onClick={complete}
-                disabled={busy || !data.current}
-                className="w-full bg-pictus-lime text-pictus-black font-semibold px-4 py-3 rounded-xl hover:bg-pictus-lime600 disabled:opacity-50 inline-flex items-center justify-center gap-2"
-              >
-                {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : t('ev.markDone')}
-              </button>
-            )}
-          </div>
-        )}
-
-        {tab === 'historia' && (
-          <div className="space-y-3">
-            {data.history.length === 0 ? (
-              <div className="p-8 text-center bg-pictus-onyx900 rounded-2xl border border-white/[0.06] text-gray-400">
-                {t('ev.historyEmpty')}
-              </div>
-            ) : (
-              data.history.map((h) => (
-                <div
-                  key={h.id}
-                  className="flex items-center gap-3 p-4 bg-pictus-onyx900 rounded-2xl border border-white/[0.06]"
-                >
-                  <History className="w-5 h-5 text-gray-500 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-pictus-white text-sm">
-                      {fmt(h.completedAt)}
-                      {h.completedMileage
-                        ? ` · ${h.completedMileage.toLocaleString(locale)} km`
-                        : ''}
-                    </p>
-                    {h.notes && <p className="text-xs text-gray-500 truncate">{h.notes}</p>}
+                <div>
+                  <label className={label}>{t('ev.rowResponsible')}</label>
+                  <select
+                    className={input}
+                    value={responsibleUserId}
+                    onChange={(e) => setResponsibleUserId(e.target.value)}
+                    disabled={!canModify}
+                  >
+                    <option value="">—</option>
+                    {data.members.map((m) => (
+                      <option key={m.userId} value={m.userId}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className={label}>{t('ev.fieldPreferredProvider')}</label>
+                    <select
+                      className={input}
+                      value={preferredProviderId}
+                      onChange={(e) => setPreferredProviderId(e.target.value)}
+                      disabled={!canModify}
+                    >
+                      <option value="">—</option>
+                      {data.providers.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  {h.cost != null && h.cost > 0 && (
-                    <span className="text-sm text-gray-300 shrink-0">
-                      {h.cost} {h.currency ?? '€'}
-                    </span>
-                  )}
+                  <div>
+                    <label className={label}>{t('ev.fieldExpectedCostEur')}</label>
+                    <input
+                      type="number"
+                      onFocus={selectOnFocus}
+                      className={input}
+                      value={expectedCost}
+                      onChange={(e) => setExpectedCost(e.target.value)}
+                      disabled={!canModify}
+                    />
+                  </div>
                 </div>
-              ))
-            )}
-          </div>
-        )}
+                {isTyres && (
+                  <div>
+                    <label className={label}>
+                      {t('ev.fieldTyreSize')}
+                      <span className="ml-1 text-gray-500">({t('common.optional')})</span>
+                    </label>
+                    <input
+                      className={input}
+                      placeholder={t('ev.tyreSizePlaceholder')}
+                      maxLength={40}
+                      value={tyreSize}
+                      onChange={(e) => setTyreSize(e.target.value)}
+                      disabled={!canModify}
+                    />
+                  </div>
+                )}
+                <div>
+                  <label className={label}>
+                    {t('ev.fieldNotes')}
+                    <span className="ml-1 text-gray-500">({t('common.optional')})</span>
+                  </label>
+                  <textarea
+                    className={`${input} min-h-[80px] resize-y`}
+                    placeholder={t('ev.notesPlaceholder')}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    disabled={!canModify}
+                  />
+                </div>
+                {saveButton}
+              </div>
+            </div>
+          )}
+
+          {sectionRow(
+            'history',
+            <History className="w-5 h-5" />,
+            t('ev.tabHistoria'),
+            historySummary,
+          )}
+          {section === 'history' && (
+            <div className="pt-2 pb-4">
+              <div className="space-y-3">
+                {data.history.length === 0 ? (
+                  <div className="p-8 text-center bg-pictus-onyx900 rounded-2xl border border-white/[0.06] text-gray-400">
+                    {t('ev.historyEmpty')}
+                  </div>
+                ) : (
+                  data.history.map((h) => (
+                    <div
+                      key={h.id}
+                      className="flex items-center gap-3 p-4 bg-pictus-onyx900 rounded-2xl border border-white/[0.06]"
+                    >
+                      <History className="w-5 h-5 text-gray-500 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-pictus-white text-sm">
+                          {fmt(h.completedAt)}
+                          {h.completedMileage
+                            ? ` · ${h.completedMileage.toLocaleString(locale)} km`
+                            : ''}
+                        </p>
+                        {h.notes && <p className="text-xs text-gray-500 truncate">{h.notes}</p>}
+                      </div>
+                      {h.cost != null && h.cost > 0 && (
+                        <span className="text-sm text-gray-300 shrink-0">
+                          {h.cost} {h.currency ?? '€'}
+                        </span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
