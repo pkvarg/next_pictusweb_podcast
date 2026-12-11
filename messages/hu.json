@@ -1550,10 +1550,11 @@
       "addEvent": "Egyéni esemény",
       "tabHistory": "Előzmények",
       "eventsEmpty": "Nincs nyitott esemény.",
-      "suggested": "Ajánlott követni",
+      "suggested": "Ajánlott események",
+      "suggestedHint": "A jármű szokásos kötelezettségei és teendői. Adja hozzá azokat, amelyeket szem előtt szeretne tartani. Utána mindegyiknél megadja a határidőt, és mi emlékeztetjük.",
       "legal": "Jogi kötelezettség",
       "recommended": "Ajánlott",
-      "track": "Követés",
+      "track": "Hozzáadás",
       "tracked": "Hozzáadva",
       "historyEmpty": "Még nincs előzmény.",
       "note": "Megjegyzés",
@@ -1623,59 +1624,84 @@
       "back": "Vissza a beállításokhoz",
       "krok": "Lépés",
       "title": "Hogyan kezdjem",
-      "subtitle": "Rövid útmutató a FleetSync beállításához és ahhoz, hogyan működnek az emlékeztetők — lépésről lépésre.",
-      "intro": "Először egyszer beállítja, <b>ki</b>, <b>hogyan</b> és <b>mikor</b> kapjon értesítéseket. Utána már csak járműveket és eseményeket ad hozzá — az emlékeztetőkről az alkalmazás gondoskodik.",
+      "subtitle": "Egyszer beállítja az emlékeztetőket, hozzáad egy járművet, és minden eseményt három lépésben intéz el.",
+      "intro": "A Beállításokban egyszer megadja, <b>mire</b>, <b>hogyan</b>, <b>kit</b> és <b>mikor</b> emlékeztessen az alkalmazás. Utána már csak járműveket és eseményeket ad hozzá.",
+      "partSettings": "Beállítások — elég egyszer",
       "s1": {
-        "title": "Nyissa meg a Beállításokat",
-        "body": "Az alsó sávban koppintson a <b>fogaskerék</b> ikonra (Beállítások). Itt egyszer előkészíti, hogyan szeretne értesülni.",
-        "shot": "Beállítások képernyő (fogaskerék ikon az alsó sávban)"
+        "title": "Nyissa meg a Beállításokat, és kapcsolja be az emlékeztetőket",
+        "body": "Az alsó sávban koppintson a <b>Beállítások</b> ikonra. Az <b>Alapértelmezett emlékeztetők</b> részben kapcsolja be azokat, amelyeket kapni szeretne, és adja meg, hány nappal korábban érkezzenek.",
+        "note": "A kikapcsolt emlékeztetőt nem küldjük el. Amíg egy sincs bekapcsolva, az alkalmazás semmire sem figyelmeztet.",
+        "shot": "Alapértelmezett emlékeztetők bekapcsolt kapcsolókkal és a napok számával"
       },
       "s2": {
-        "title": "Adjon hozzá címzetteket",
-        "body": "Válassza ki, <b>ki</b> kapjon értesítéseket. Hozzáadhatja magát és a garázs kollégáit is. Egy adott eseményhez később valakit külön kikapcsolhat.",
-        "shot": "Címzettek szakasz — az értesítést kapók listája"
+        "title": "Válasszon csatornákat",
+        "body": "A <b>Kézbesítési csatornák</b> részben koppintson az <b>E-mail</b>, <b>SMS</b> vagy <b>Push</b> gombra. Az alkalmazáson belüli értesítések (csengő) mindig megérkeznek.",
+        "note": "Az SMS a fizetős csomagokban (BASIC és BUSINESS) érhető el. Csak ellenőrzött elérhetőségekre kézbesítünk.",
+        "shot": "Kézbesítési csatornák: E-mail, SMS és Push"
       },
       "s3": {
-        "title": "Válassza ki, hogyan szeretne értesülni",
-        "body": "Minden emlékeztetőtípusnál bekapcsolhatja a csatornákat: az <b>alkalmazásban</b> (csengő) és az <b>e-mail</b> mindig elérhető, az <b>SMS</b> és a <b>push</b> igény szerint kapcsolható be.",
-        "note": "Megjegyzés: az SMS a fizetős csomagokban érhető el (BASIC és BUSINESS).",
-        "shot": "Csatorna kapcsolók: alkalmazásban, e-mail, SMS, push"
+        "title": "Válassza ki a címzetteket",
+        "body": "A <b>Címzettek</b> részben jelölje meg, ki kapjon értesítést — Ön és a garázs munkatársai. Egy adott eseménynél később bárkit kihagyhat.",
+        "shot": "Címzettek — az értesítéseket kapó személyek listája"
       },
       "s4": {
-        "title": "Állítsa be a küldés időpontját",
-        "body": "Válassza ki, <b>mikor</b> menjenek az értesítések — például reggel 08:30-kor. Ez az időpont minden emlékeztetőre érvényes.",
-        "shot": "Küldési idő választó (pl. 08:30)"
+        "title": "Állítsa be az időt és a nyelvet",
+        "body": "A <b>Speciális beállítások</b> részben válassza ki a <b>Küldés idejét</b> (pl. 08:30) és az értesítések nyelvét. Ha bekapcsolja az <b>Emlékeztető ismétlése</b> kapcsolót, az emlékeztető addig ismétlődik, amíg el nem intézi a teendőt.",
+        "shot": "Speciális beállítások: küldés ideje, nyelv és ismétlés"
       },
       "s5": {
-        "title": "Kapcsolja be a push értesítéseket az eszközön",
-        "body": "A beállításokban kapcsolja be a <b>Push értesítések ezen az eszközön</b> opciót, és engedélyezze a böngészőben. Akkor is kap értesítést, ha az alkalmazás be van zárva.",
-        "shot": "„Push ezen az eszközön” kapcsoló + böngésző engedély"
+        "title": "Kapcsolja be a push értesítéseket ezen az eszközön",
+        "body": "Legalul, az <b>Ez az eszköz</b> részben koppintson a <b>Bekapcsolás</b> gombra, és erősítse meg az engedélyt a böngészőben. Az értesítések ezután akkor is megérkeznek, ha az alkalmazás be van zárva.",
+        "shot": "Push értesítések ezen az eszközön a Bekapcsolás gombbal"
       },
-      "bannerSettings": "Kész a beállításokkal? Térjen vissza a <b>Főoldalra</b>, és adja hozzá az első járművet és eseményt.",
+      "bannerSettings": "A beállítások készen vannak. Lépjen vissza a <b>Kezdőlapra</b>, és adja hozzá az első járművet.",
+      "partVehicle": "Jármű és események",
       "s6": {
         "title": "Adjon hozzá járművet",
-        "body": "A főképernyőn a <b>Járműveim</b> részben adjon hozzá járművet. Fotót is feltölthet, hogy könnyen felismerje.",
-        "shot": "Járműveim → Jármű hozzáadása (fotóval)"
+        "body": "A <b>Kezdőlapon</b> koppintson a <b>Jármű hozzáadása</b> gombra, és írja be a rendszámot. Szlovák rendszámnál koppintson az <b>Adatok betöltése rendszám alapján</b> gombra — a márkát, a modellt, az évjáratot és az alvázszámot a nyilvántartásból töltjük ki.",
+        "note": "Ha a jármű nincs a nyilvántartásban, töltse ki az adatokat kézzel.",
+        "shot": "Jármű hozzáadása űrlap a rendszámmal és az Adatok betöltése rendszám alapján gombbal"
       },
       "s7": {
-        "title": "Hozza létre az első eseményt — egyelőre csak a foglaláshoz",
-        "body": "Hozzon létre eseményt (pl. <b>műszaki vizsga</b>, olajcsere, biztosítás), és adja meg a határidőt. Egyelőre elég tudni, <b>meddig</b> kell elvégezni.",
-        "body2": "Az alkalmazás időben (alapértelmezés szerint 14 nappal előre) emlékezteti, hogy <b>foglaljon</b>. A látogatás részleteivel egyelőre nem kell foglalkoznia.",
-        "shot": "Esemény létrehozása (pl. műszaki) határidővel"
+        "title": "Válasszon eseményeket a járműhöz",
+        "body": "A jármű oldalán található az <b>Ajánlott események</b> lista — a szokásos kötelezettségek és teendők, például műszaki vizsga, környezetvédelmi vizsga, biztosítás, gumicsere vagy szerviz. Amelyeket szem előtt szeretne tartani, azoknál koppintson a <b>Hozzáadás</b> gombra. Az esemény előre beállított ismétléssel (pl. műszaki vizsga 2 évente) a járműhöz kerül, és az <b>Események</b> fülön találja meg.",
+        "body2": "A hozzáadott eseménynek még nincs dátuma, ezért egyelőre semmire sem emlékeztet. Ami hiányzik a listából, azt az Események fülön az <b>Egyéni esemény</b> gombbal adhatja hozzá.",
+        "shot": "Az Ajánlott események lista a Hozzáadás gombokkal"
       },
-      "s8": {
-        "title": "Amikor lefoglalta, adja meg a részleteket",
-        "body": "Ha egyeztetett időpontot a szervizben, nyissa meg az eseményt, koppintson a <b>Foglalás</b> gombra, és adja meg a látogatás dátumát és idejét.",
-        "body2": "Csak <b>most</b>, amikor minden részletet ismer, kapcsol be a <b>látogatás</b> emlékeztető (pl. egy nappal előtte). A „foglaljon” emlékeztetők automatikusan leállnak.",
-        "shot": "„Lefoglalva” jelölés + a látogatás dátuma és ideje"
+      "eventTitle": "Minden eseménynek három lépése van",
+      "eventIntro": "Nyissa meg az eseményt — a jármű <b>Események</b> fülén vagy az alsó sáv <b>Események</b> pontjában. Felül három számozott lépés látható: az aktuális ki van emelve, a kész lépést pipa jelzi.",
+      "e1": {
+        "title": "Esedékes",
+        "body": "Adja meg, meddig kell elintézni (pl. a műszaki vizsga lejárata), és hogyan ismétlődjön az esemény. Koppintson a <b>Mentés</b> gombra. Ettől kezdve érkeznek az emlékeztetők — először azért, hogy időben időpontot foglaljon.",
+        "shot": "1. lépés, Esedékes: határidő és ismétlés"
       },
-      "s9": {
-        "title": "A látogatás után jelölje késznek",
-        "body": "A karbantartás elvégzése után jelölje az eseményt <b>késznek</b>. Az alkalmazás automatikusan ütemezi a következő ciklust, így a következő határidővel nem kell foglalkoznia.",
-        "shot": "Az esemény megjelölése Késznek"
+      "e2": {
+        "title": "Látogatás",
+        "body": "Ha megvan az időpontja a szervizben, adja meg a látogatás dátumát és idejét, majd koppintson a <b>Foglalás megerősítése</b> gombra. A foglalási emlékeztetők leállnak, a látogatás előtt pedig időpont-emlékeztető érkezik.",
+        "body2": "Ha foglalás nélkül intézi el, koppintson a <b>Lépés kihagyása</b> gombra.",
+        "shot": "2. lépés, Látogatás: dátum és idő, szolgáltató és becsült ár"
+      },
+      "e3": {
+        "title": "Kész",
+        "body": "Az elintézés után írja be a dátumot, a kilométeróra állását és az árat, majd koppintson a <b>Megjelölés késznek</b> gombra. Az ismétlődő esemény magától beütemezi a következő határidőt.",
+        "shot": "3. lépés, Kész: dátum, kilométeróra-állás, ár és megjegyzés"
+      },
+      "eventNote": "A lépések alatt található az <b>Értesítések</b> rész. Megmutatja, mikor érkezik a következő emlékeztető. Ennél az egy eseménynél itt módosíthatja a napokat, a csatornákat és a címzetteket, vagy kikapcsolhatja az emlékeztetőket.",
+      "faqTitle": "Jó tudni",
+      "f1": {
+        "q": "Mi történik, ha törlök egy eseményt?",
+        "a": "A hozzá ütemezett összes emlékeztető azonnal törlődik, és több nem érkezik. Az esemény eltűnik a listákból és a csengőből. A már elküldött e-maileket és SMS-eket nem lehet visszavonni. Az ajánlott eseményt bármikor újra hozzáadhatja."
+      },
+      "f2": {
+        "q": "Hogyan távolítom el az értesítéseket a csengőből?",
+        "a": "Nyissa meg a csengőt. Egy értesítést a kereszttel, az összeset egyszerre az <b>Összes törlése</b> gombbal távolíthat el. Csak a listából tűnnek el — a jövőre ütemezett emlékeztetők továbbra is érkeznek."
+      },
+      "f3": {
+        "q": "Hogyan kapcsolom ki az emlékeztetőket?",
+        "a": "Minden járműre és eseményre: a Beállításokban kapcsolja ki az adott emlékeztető kapcsolóját. Csak egy eseményre: nyissa meg, nyissa le az <b>Értesítések</b> részt, kapcsolja ki a kapcsolót, és mentse el."
       },
       "doneTitle": "Ennyi 🎉",
-      "doneBody": "A beállításokat csak egyszer kell elvégezni. Utána már csak járműveket és eseményeket ad hozzá, és a FleetSync magától emlékezteti — foglalásra, megjelenésre és időben elvégzésre.",
+      "doneBody": "A beállításokat csak egyszer kell elvégezni. Utána csak járműveket és eseményeket ad hozzá, és a FleetSync magától emlékezteti — a foglalásra, a látogatásra és a lezárásra.",
       "toSettings": "A beállításokhoz",
       "toHome": "A főoldalra"
     },

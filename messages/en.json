@@ -1550,10 +1550,11 @@
       "addEvent": "Custom event",
       "tabHistory": "History",
       "eventsEmpty": "No open events.",
-      "suggested": "Suggested to track",
+      "suggested": "Suggested events",
+      "suggestedHint": "The usual obligations and jobs for this vehicle. Add the ones you want to keep an eye on. Then set a date for each and we will remind you.",
       "legal": "Legal obligation",
       "recommended": "Recommended",
-      "track": "Track",
+      "track": "Add",
       "tracked": "Added",
       "historyEmpty": "No history yet.",
       "note": "Note",
@@ -1623,59 +1624,84 @@
       "back": "Back to settings",
       "krok": "Step",
       "title": "How to start",
-      "subtitle": "A short guide to setting up FleetSync and how the reminders work — step by step.",
-      "intro": "First you set up once <b>who</b>, <b>how</b> and <b>when</b> should get notifications. After that you just add vehicles and events — the app takes care of the reminders.",
+      "subtitle": "Set up reminders once, add a vehicle, and handle every event in three steps.",
+      "intro": "In Settings you choose once <b>what</b>, <b>how</b>, <b>who</b> and <b>when</b> the app should remind. After that you just add vehicles and events.",
+      "partSettings": "Settings — once is enough",
       "s1": {
-        "title": "Open Settings",
-        "body": "In the bottom bar tap the <b>gear</b> icon (Settings). Here you prepare, once, how you want to be informed.",
-        "shot": "Settings screen (the gear icon in the bottom bar)"
+        "title": "Open Settings and turn on reminders",
+        "body": "In the bottom bar tap <b>Settings</b>. Under <b>Default reminders</b> turn on the ones you want and choose how many days ahead they should arrive.",
+        "note": "A reminder that is off is not sent. Until at least one is on, the app will not notify you about anything.",
+        "shot": "Default reminders with toggles on and the number of days ahead"
       },
       "s2": {
-        "title": "Add recipients",
-        "body": "Choose <b>who</b> should receive notifications. You can add yourself and colleagues from the garage. You can later turn someone off for a specific event.",
-        "shot": "Recipients section — the list of people who get notifications"
+        "title": "Choose channels",
+        "body": "Under <b>Delivery channels</b> tap <b>E-mail</b>, <b>SMS</b> or <b>Push</b>. In-app notifications (the bell) always arrive.",
+        "note": "SMS is available on paid plans (BASIC and BUSINESS). We deliver only to verified contacts.",
+        "shot": "Delivery channels: E-mail, SMS and Push"
       },
       "s3": {
-        "title": "Choose how you want to be notified",
-        "body": "For each reminder type you turn on channels: <b>in-app</b> (the bell) and <b>e-mail</b> are always available, <b>SMS</b> and <b>push</b> can be turned on as needed.",
-        "note": "Note: SMS is available on paid plans (BASIC and BUSINESS).",
-        "shot": "Channel toggles: in-app, e-mail, SMS, push"
+        "title": "Choose recipients",
+        "body": "Under <b>Recipients</b> mark who should get notifications — yourself and colleagues from the garage. You can later leave someone out for a specific event.",
+        "shot": "Recipients — the list of people who get notifications"
       },
       "s4": {
-        "title": "Set the send time",
-        "body": "Choose <b>when</b> notifications should go out — for example at 08:30 in the morning. This time applies to all reminders.",
-        "shot": "Send-time selector (e.g. 08:30)"
+        "title": "Set the time and language",
+        "body": "Under <b>Advanced settings</b> choose the <b>Send time</b> (e.g. 08:30) and the notification language. If you turn on <b>Repeat reminder</b>, the reminder repeats until the task is done.",
+        "shot": "Advanced settings: send time, language and repeat"
       },
       "s5": {
-        "title": "Turn on push notifications on your device",
-        "body": "In settings turn on <b>Push notifications on this device</b> and confirm the permission in your browser. You will get notifications even when the app is closed.",
-        "shot": "“Push notifications on this device” toggle + browser permission"
+        "title": "Turn on push on this device",
+        "body": "At the very bottom, under <b>This device</b>, tap <b>Enable</b> and confirm the permission in your browser. Notifications then arrive even when the app is closed.",
+        "shot": "Push notifications on this device with the Enable button"
       },
-      "bannerSettings": "Done with settings? Go back to <b>Home</b> and add your first vehicle and event.",
+      "bannerSettings": "Settings are done. Go back to <b>Home</b> and add your first vehicle.",
+      "partVehicle": "Vehicle and events",
       "s6": {
         "title": "Add a vehicle",
-        "body": "On the home screen, under <b>My vehicles</b>, add a vehicle. You can also upload a photo so you recognise it easily.",
-        "shot": "My vehicles → Add vehicle (with photo)"
+        "body": "On the <b>Home</b> screen tap <b>Add vehicle</b> and enter the plate. For a Slovak plate tap <b>Load details by plate</b> — we fill in the make, model, year and VIN from the register.",
+        "note": "If the vehicle is not found in the register, fill in the details by hand.",
+        "shot": "Add vehicle form with the plate and the Load details by plate button"
       },
       "s7": {
-        "title": "Create your first event — just for booking for now",
-        "body": "Create an event (e.g. <b>inspection</b>, oil change, insurance) and enter its due date. For now it is enough to know <b>by when</b> it has to be done.",
-        "body2": "The app will remind you in time (14 days ahead by default) that you should <b>book</b>. You do not need to deal with the visit details yet.",
-        "shot": "Creating an event (e.g. inspection) with a due date"
+        "title": "Choose events for the vehicle",
+        "body": "The vehicle page has a <b>Suggested events</b> list — the usual obligations and jobs such as the technical inspection, emissions test, insurance, tyre change or service. For the ones you want to keep an eye on, tap <b>Add</b>. The event is added to the vehicle with a preset repeat (e.g. technical inspection every 2 years) and you will find it on the <b>Events</b> tab.",
+        "body2": "The added event has no date yet, so it does not remind you of anything. Anything missing from the list you add on the Events tab with <b>Custom event</b>.",
+        "shot": "Suggested events list with Add buttons"
       },
-      "s8": {
-        "title": "Once you book, add the details",
-        "body": "When you have arranged a slot at the service, open the event, tap <b>Book</b> and enter the date and time of the visit.",
-        "body2": "Only <b>now</b>, once you know all the details, does the <b>visit</b> reminder turn on (e.g. a day before). The “book now” reminders stop automatically.",
-        "shot": "Marking “Booked” + entering the visit date and time"
+      "eventTitle": "Every event has three steps",
+      "eventIntro": "Open the event — on the vehicle's <b>Events</b> tab or via <b>Events</b> in the bottom bar. At the top are three numbered steps: the current one is highlighted and a finished one has a tick.",
+      "e1": {
+        "title": "Due by",
+        "body": "Enter the date by which it has to be done (e.g. when the inspection expires) and how the event repeats. Tap <b>Save</b>. From now on reminders go out — first so that you book in time.",
+        "shot": "Step 1 Due by: due date and repeat"
       },
-      "s9": {
-        "title": "After the visit, mark it done",
-        "body": "After the maintenance is done, mark the event as <b>completed</b>. The app automatically schedules the next cycle, so you do not have to think about the next due date.",
-        "shot": "Marking the event as Done"
+      "e2": {
+        "title": "Visit",
+        "body": "Once you have a slot at the service, enter the date and time of the visit and tap <b>Confirm booking</b>. The booking reminders stop and an appointment reminder arrives before the visit.",
+        "body2": "If you handle it without booking, tap <b>Skip this step</b>.",
+        "shot": "Step 2 Visit: date and time of the visit, provider and estimated price"
+      },
+      "e3": {
+        "title": "Done",
+        "body": "Afterwards enter the date, mileage and price and tap <b>Mark as done</b>. A repeating event schedules its next due date by itself.",
+        "shot": "Step 3 Done: date, mileage, price and note"
+      },
+      "eventNote": "Below the steps is the <b>Notifications</b> section. It shows when the next reminder arrives. For this one event you can adjust the days, channels and recipients there, or turn reminders off.",
+      "faqTitle": "Good to know",
+      "f1": {
+        "q": "What happens when I delete an event?",
+        "a": "All reminders planned for it are cancelled at once and nothing more arrives. The event disappears from the lists and from the bell. E-mails and SMS already sent cannot be taken back. A suggested event can be added again any time."
+      },
+      "f2": {
+        "q": "How do I remove notifications from the bell?",
+        "a": "Open the bell. Remove one notification with the cross, or all at once with <b>Clear all</b>. They are only removed from the list — reminders planned for the future keep coming."
+      },
+      "f3": {
+        "q": "How do I turn reminders off?",
+        "a": "For all vehicles and events: in Settings turn off the toggle next to that reminder. For one event only: open it, expand <b>Notifications</b>, turn the toggle off and save."
       },
       "doneTitle": "That is it 🎉",
-      "doneBody": "You only set things up once. After that you just add vehicles and events and FleetSync reminds you itself — to book, to show up, and to get it done on time.",
+      "doneBody": "You only set things up once. After that you just add vehicles and events and FleetSync reminds you itself — to book, to show up, and to mark it done.",
       "toSettings": "To settings",
       "toHome": "To home"
     },

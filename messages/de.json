@@ -1550,10 +1550,11 @@
       "addEvent": "Eigener Termin",
       "tabHistory": "Verlauf",
       "eventsEmpty": "Keine offenen Termine.",
-      "suggested": "Vorschläge zum Verfolgen",
+      "suggested": "Empfohlene Termine",
+      "suggestedHint": "Die üblichen Pflichten und Arbeiten für dieses Fahrzeug. Fügen Sie die hinzu, die Sie im Blick behalten möchten. Danach tragen Sie bei jedem das Datum ein, und wir erinnern Sie.",
       "legal": "Gesetzliche Pflicht",
       "recommended": "Empfohlen",
-      "track": "Verfolgen",
+      "track": "Hinzufügen",
       "tracked": "Hinzugefügt",
       "historyEmpty": "Noch kein Verlauf.",
       "note": "Notiz",
@@ -1623,59 +1624,84 @@
       "back": "Zurück zu den Einstellungen",
       "krok": "Schritt",
       "title": "Erste Schritte",
-      "subtitle": "Eine kurze Anleitung zur Einrichtung von FleetSync und zur Funktionsweise der Erinnerungen — Schritt für Schritt.",
-      "intro": "Zuerst legen Sie einmalig fest, <b>wer</b>, <b>wie</b> und <b>wann</b> Benachrichtigungen erhalten soll. Danach fügen Sie nur noch Fahrzeuge und Termine hinzu — um die Erinnerungen kümmert sich die App.",
+      "subtitle": "Einmal Erinnerungen einstellen, Fahrzeug hinzufügen und jeden Termin in drei Schritten erledigen.",
+      "intro": "In den Einstellungen legen Sie einmal fest, <b>woran</b>, <b>wie</b>, <b>wen</b> und <b>wann</b> die App erinnern soll. Danach fügen Sie nur noch Fahrzeuge und Termine hinzu.",
+      "partSettings": "Einstellungen — einmal genügt",
       "s1": {
-        "title": "Einstellungen öffnen",
-        "body": "Tippen Sie in der unteren Leiste auf das <b>Zahnrad</b>-Symbol (Einstellungen). Hier legen Sie einmalig fest, wie Sie informiert werden möchten.",
-        "shot": "Bildschirm „Einstellungen“ (Zahnrad-Symbol in der unteren Leiste)"
+        "title": "Einstellungen öffnen und Erinnerungen einschalten",
+        "body": "Tippen Sie in der unteren Leiste auf <b>Einstellungen</b>. Schalten Sie unter <b>Standard-Erinnerungen</b> die gewünschten ein und wählen Sie, wie viele Tage vorher sie kommen sollen.",
+        "note": "Eine ausgeschaltete Erinnerung wird nicht gesendet. Solange keine eingeschaltet ist, benachrichtigt die App Sie über nichts.",
+        "shot": "Standard-Erinnerungen mit eingeschalteten Schaltern und der Anzahl der Tage im Voraus"
       },
       "s2": {
-        "title": "Empfänger hinzufügen",
-        "body": "Wählen Sie, <b>wer</b> Benachrichtigungen erhalten soll. Sie können sich selbst und Kollegen aus der Garage hinzufügen. Später können Sie einzelne Personen für einen bestimmten Termin deaktivieren.",
-        "shot": "Bereich „Empfänger“ — die Liste der Personen, die Benachrichtigungen erhalten"
+        "title": "Kanäle wählen",
+        "body": "Tippen Sie unter <b>Zustellkanäle</b> auf <b>E-Mail</b>, <b>SMS</b> oder <b>Push</b>. Benachrichtigungen in der App (Glocke) kommen immer.",
+        "note": "SMS ist in den kostenpflichtigen Tarifen (BASIC und BUSINESS) verfügbar. Zugestellt wird nur an bestätigte Kontakte.",
+        "shot": "Zustellkanäle: E-Mail, SMS und Push"
       },
       "s3": {
-        "title": "Wählen, wie Sie benachrichtigt werden möchten",
-        "body": "Für jede Erinnerungsart aktivieren Sie Kanäle: <b>In-App</b> (die Glocke) und <b>E-Mail</b> sind immer verfügbar, <b>SMS</b> und <b>Push</b> können Sie bei Bedarf einschalten.",
-        "note": "Hinweis: SMS ist in den kostenpflichtigen Tarifen (BASIC und BUSINESS) verfügbar.",
-        "shot": "Kanal-Schalter: In-App, E-Mail, SMS, Push"
+        "title": "Empfänger wählen",
+        "body": "Markieren Sie unter <b>Empfänger</b>, wer Benachrichtigungen bekommen soll — Sie selbst und Kollegen aus der Garage. Bei einem einzelnen Termin können Sie später jemanden ausnehmen.",
+        "shot": "Empfänger — Liste der Personen, die Benachrichtigungen erhalten"
       },
       "s4": {
-        "title": "Versandzeit festlegen",
-        "body": "Wählen Sie, <b>wann</b> Benachrichtigungen versendet werden sollen — zum Beispiel morgens um 08:30. Diese Uhrzeit gilt für alle Erinnerungen.",
-        "shot": "Auswahl der Versandzeit (z. B. 08:30)"
+        "title": "Zeit und Sprache einstellen",
+        "body": "Wählen Sie unter <b>Erweiterte Einstellungen</b> die <b>Versandzeit</b> (z. B. 08:30) und die Sprache der Benachrichtigungen. Mit <b>Erinnerung wiederholen</b> wird die Erinnerung wiederholt, bis die Aufgabe erledigt ist.",
+        "shot": "Erweiterte Einstellungen: Versandzeit, Sprache und Wiederholung"
       },
       "s5": {
-        "title": "Push-Benachrichtigungen auf Ihrem Gerät aktivieren",
-        "body": "Aktivieren Sie in den Einstellungen <b>Push-Benachrichtigungen auf diesem Gerät</b> und bestätigen Sie die Berechtigung in Ihrem Browser. Sie erhalten Benachrichtigungen auch dann, wenn die App geschlossen ist.",
-        "shot": "Schalter „Push-Benachrichtigungen auf diesem Gerät“ + Browser-Berechtigung"
+        "title": "Push auf diesem Gerät einschalten",
+        "body": "Tippen Sie ganz unten unter <b>Dieses Gerät</b> auf <b>Aktivieren</b> und bestätigen Sie die Berechtigung im Browser. Benachrichtigungen kommen dann auch bei geschlossener App.",
+        "shot": "Push-Benachrichtigungen auf diesem Gerät mit der Schaltfläche Aktivieren"
       },
-      "bannerSettings": "Einstellungen fertig? Gehen Sie zurück zu <b>Start</b> und fügen Sie Ihr erstes Fahrzeug und Ihren ersten Termin hinzu.",
+      "bannerSettings": "Die Einstellungen sind fertig. Gehen Sie zurück zu <b>Start</b> und fügen Sie Ihr erstes Fahrzeug hinzu.",
+      "partVehicle": "Fahrzeug und Termine",
       "s6": {
         "title": "Fahrzeug hinzufügen",
-        "body": "Fügen Sie auf dem Startbildschirm unter <b>Meine Fahrzeuge</b> ein Fahrzeug hinzu. Sie können auch ein Foto hochladen, damit Sie es leicht wiedererkennen.",
-        "shot": "Meine Fahrzeuge → Fahrzeug hinzufügen (mit Foto)"
+        "body": "Tippen Sie auf dem Bildschirm <b>Start</b> auf <b>Fahrzeug hinzufügen</b> und geben Sie das Kennzeichen ein. Bei einem slowakischen Kennzeichen tippen Sie auf <b>Daten über das Kennzeichen laden</b> — Marke, Modell, Baujahr und FIN ergänzen wir aus dem Register.",
+        "note": "Wird das Fahrzeug im Register nicht gefunden, füllen Sie die Daten von Hand aus.",
+        "shot": "Formular Fahrzeug hinzufügen mit Kennzeichen und der Schaltfläche Daten über das Kennzeichen laden"
       },
       "s7": {
-        "title": "Ersten Termin anlegen — vorerst nur zum Buchen",
-        "body": "Legen Sie einen Termin an (z. B. <b>Hauptuntersuchung</b>, Ölwechsel, Versicherung) und geben Sie die Fälligkeit ein. Vorerst genügt es zu wissen, <b>bis wann</b> er erledigt sein muss.",
-        "body2": "Die App erinnert Sie rechtzeitig (standardmäßig 14 Tage im Voraus) daran, dass Sie <b>buchen</b> sollten. Um die Details des Besuchs müssen Sie sich noch nicht kümmern.",
-        "shot": "Anlegen eines Termins (z. B. Hauptuntersuchung) mit Fälligkeit"
+        "title": "Termine für das Fahrzeug wählen",
+        "body": "Auf der Fahrzeugseite steht die Liste <b>Empfohlene Termine</b> — die üblichen Pflichten und Arbeiten wie Hauptuntersuchung, Abgasuntersuchung, Versicherung, Reifenwechsel oder Service. Tippen Sie bei denen, die Sie im Blick behalten möchten, auf <b>Hinzufügen</b>. Der Termin wird dem Fahrzeug mit voreingestellter Wiederholung hinzugefügt (z. B. Hauptuntersuchung alle 2 Jahre), und Sie finden ihn im Tab <b>Termine</b>.",
+        "body2": "Der hinzugefügte Termin hat noch kein Datum und erinnert deshalb an nichts. Was in der Liste fehlt, fügen Sie im Tab Termine über <b>Eigener Termin</b> hinzu.",
+        "shot": "Liste Empfohlene Termine mit den Schaltflächen Hinzufügen"
       },
-      "s8": {
-        "title": "Nach der Buchung die Details ergänzen",
-        "body": "Sobald Sie einen Termin in der Werkstatt vereinbart haben, öffnen Sie den Termin, tippen Sie auf <b>Buchen</b> und geben Sie Datum und Uhrzeit des Besuchs ein.",
-        "body2": "Erst <b>jetzt</b>, wenn Sie alle Details kennen, wird die Erinnerung an den <b>Besuch</b> aktiviert (z. B. einen Tag vorher). Die Erinnerungen „Jetzt buchen“ enden automatisch.",
-        "shot": "Als „Gebucht“ markieren + Datum und Uhrzeit des Besuchs eingeben"
+      "eventTitle": "Jeder Termin hat drei Schritte",
+      "eventIntro": "Öffnen Sie den Termin — im Tab <b>Termine</b> beim Fahrzeug oder über <b>Termine</b> in der unteren Leiste. Oben stehen drei nummerierte Schritte: Der aktuelle ist hervorgehoben, ein erledigter hat einen Haken.",
+      "e1": {
+        "title": "Fällig bis",
+        "body": "Geben Sie das Datum ein, bis wann es erledigt sein muss (z. B. Ablauf der Hauptuntersuchung), und wie sich der Termin wiederholt. Tippen Sie auf <b>Speichern</b>. Ab jetzt kommen Erinnerungen — zuerst, damit Sie rechtzeitig buchen.",
+        "shot": "Schritt 1 Fällig bis: Fälligkeitsdatum und Wiederholung"
       },
-      "s9": {
-        "title": "Nach dem Besuch als erledigt markieren",
-        "body": "Markieren Sie den Termin nach Abschluss der Wartung als <b>erledigt</b>. Die App plant automatisch den nächsten Zyklus, sodass Sie nicht an die nächste Fälligkeit denken müssen.",
-        "shot": "Termin als „Erledigt“ markieren"
+      "e2": {
+        "title": "Besuch",
+        "body": "Sobald Sie einen Termin in der Werkstatt haben, geben Sie Datum und Uhrzeit des Besuchs ein und tippen Sie auf <b>Buchung bestätigen</b>. Die Buchungserinnerungen hören auf und vor dem Besuch kommt eine Besuchserinnerung.",
+        "body2": "Wenn Sie es ohne Buchung erledigen, tippen Sie auf <b>Diesen Schritt überspringen</b>.",
+        "shot": "Schritt 2 Besuch: Datum und Uhrzeit, Anbieter und geschätzter Preis"
+      },
+      "e3": {
+        "title": "Erledigt",
+        "body": "Tragen Sie danach Datum, Kilometerstand und Preis ein und tippen Sie auf <b>Als erledigt markieren</b>. Ein wiederkehrender Termin plant seine nächste Fälligkeit selbst.",
+        "shot": "Schritt 3 Erledigt: Datum, Kilometerstand, Preis und Notiz"
+      },
+      "eventNote": "Unter den Schritten steht der Bereich <b>Benachrichtigungen</b>. Er zeigt, wann die nächste Erinnerung kommt. Für diesen einen Termin können Sie dort Tage, Kanäle und Empfänger anpassen oder Erinnerungen ausschalten.",
+      "faqTitle": "Gut zu wissen",
+      "f1": {
+        "q": "Was passiert, wenn ich einen Termin lösche?",
+        "a": "Alle dafür geplanten Erinnerungen werden sofort storniert, und es kommt nichts mehr. Der Termin verschwindet aus den Listen und aus der Glocke. Bereits gesendete E-Mails und SMS lassen sich nicht zurückholen. Einen empfohlenen Termin können Sie jederzeit wieder hinzufügen."
+      },
+      "f2": {
+        "q": "Wie entferne ich Benachrichtigungen aus der Glocke?",
+        "a": "Öffnen Sie die Glocke. Eine Benachrichtigung entfernen Sie mit dem Kreuz, alle auf einmal mit <b>Alle löschen</b>. Sie verschwinden nur aus der Liste — für die Zukunft geplante Erinnerungen kommen weiter."
+      },
+      "f3": {
+        "q": "Wie schalte ich Erinnerungen aus?",
+        "a": "Für alle Fahrzeuge und Termine: Schalten Sie in den Einstellungen den Schalter bei der jeweiligen Erinnerung aus. Nur für einen Termin: Öffnen Sie ihn, klappen Sie <b>Benachrichtigungen</b> auf, schalten Sie den Schalter aus und speichern Sie."
       },
       "doneTitle": "Das war's 🎉",
-      "doneBody": "Sie richten alles nur einmal ein. Danach fügen Sie nur noch Fahrzeuge und Termine hinzu, und FleetSync erinnert Sie von selbst — ans Buchen, ans Erscheinen und ans rechtzeitige Erledigen.",
+      "doneBody": "Die Einstellungen machen Sie nur einmal. Danach fügen Sie nur noch Fahrzeuge und Termine hinzu, und FleetSync erinnert Sie von selbst — ans Buchen, an den Besuch und ans Erledigen.",
       "toSettings": "Zu den Einstellungen",
       "toHome": "Zur Startseite"
     },

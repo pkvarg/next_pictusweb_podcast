@@ -1550,10 +1550,11 @@
       "addEvent": "Vlastná udalosť",
       "tabHistory": "História",
       "eventsEmpty": "Žiadne otvorené udalosti.",
-      "suggested": "Odporúčané sledovať",
+      "suggested": "Odporúčané udalosti",
+      "suggestedHint": "Bežné povinnosti a úkony pre toto vozidlo. Pridajte si tie, ktoré chcete mať pod kontrolou. Potom pri každej zadáte termín a my vám ho pripomenieme.",
       "legal": "Zákonná povinnosť",
       "recommended": "Odporúčané",
-      "track": "Sledovať",
+      "track": "Pridať",
       "tracked": "Pridané",
       "historyEmpty": "Zatiaľ žiadna história.",
       "note": "Poznámka",
@@ -1623,59 +1624,84 @@
       "back": "Späť na nastavenia",
       "krok": "Krok",
       "title": "Ako začať",
-      "subtitle": "Stručný návod, ako si FleetSync nastavíte a ako funguje pripomínanie termínov — krok za krokom.",
-      "intro": "Najprv si raz nastavíte, <b>kto</b>, <b>ako</b> a <b>kedy</b> má dostávať upozornenia. Potom už len pridávate vozidlá a udalosti — o pripomienky sa postará aplikácia.",
+      "subtitle": "Raz si nastavíte pripomienky, pridáte vozidlo a každú udalosť vybavíte v troch krokoch.",
+      "intro": "V Nastaveniach si raz zvolíte, <b>čo</b>, <b>ako</b>, <b>komu</b> a <b>kedy</b> má aplikácia pripomínať. Potom už len pridávate vozidlá a udalosti.",
+      "partSettings": "Nastavenia — stačí raz",
       "s1": {
-        "title": "Otvorte Nastavenia",
-        "body": "V spodnej lište ťuknite na ikonu <b>ozubeného kolieska</b> (Nastavenia). Tu si raz pripravíte, ako chcete byť informovaní.",
-        "shot": "Obrazovka Nastavenia (ikona ozubeného kolieska v spodnej lište)"
+        "title": "Otvorte Nastavenia a zapnite pripomienky",
+        "body": "V spodnej lište ťuknite na <b>Nastavenia</b>. V časti <b>Predvolené pripomienky</b> zapnite tie, ktoré chcete dostávať, a zvoľte, koľko dní vopred majú prísť.",
+        "note": "Vypnutá pripomienka sa neposiela. Kým nie je zapnutá ani jedna, aplikácia vás na nič neupozorní.",
+        "shot": "Predvolené pripomienky so zapnutými prepínačmi a počtom dní vopred"
       },
       "s2": {
-        "title": "Pridajte príjemcov",
-        "body": "Zvoľte, <b>kto</b> má dostávať upozornenia. Môžete pridať seba aj kolegov z garáže. Pre konkrétnu udalosť viete neskôr niekoho jednotlivo vypnúť.",
-        "shot": "Sekcia Príjemcovia — zoznam ľudí, ktorí dostávajú upozornenia"
+        "title": "Zvoľte kanály",
+        "body": "V časti <b>Kanály doručenia</b> ťuknite na <b>E-mail</b>, <b>SMS</b> alebo <b>Push</b>. Upozornenia v aplikácii (zvonček) chodia vždy.",
+        "note": "SMS je dostupné v platených programoch (BASIC a BUSINESS). Doručujeme len na overené kontakty.",
+        "shot": "Kanály doručenia: E-mail, SMS a Push"
       },
       "s3": {
-        "title": "Zvoľte, ako chcete byť upozorňovaní",
-        "body": "Pri každom type pripomienky si zapnete kanály: <b>v aplikácii</b> (zvonček) a <b>e-mail</b> sú k dispozícii vždy, <b>SMS</b> a <b>push</b> sa dajú zapnúť podľa potreby.",
-        "note": "Pozn.: SMS je dostupné v platených programoch (BASIC a BUSINESS).",
-        "shot": "Prepínače kanálov: v aplikácii, e-mail, SMS, push"
+        "title": "Vyberte príjemcov",
+        "body": "V časti <b>Príjemcovia</b> označte, kto má upozornenia dostávať — seba aj kolegov z garáže. Pri konkrétnej udalosti viete neskôr niekoho vynechať.",
+        "shot": "Príjemcovia — zoznam ľudí, ktorí dostávajú upozornenia"
       },
       "s4": {
-        "title": "Nastavte čas odosielania",
-        "body": "Vyberte, <b>kedy</b> majú upozornenia chodiť — napríklad ráno o 08:30. Tento čas platí pre všetky pripomienky.",
-        "shot": "Výber času odoslania (napr. 08:30)"
+        "title": "Nastavte čas a jazyk",
+        "body": "V časti <b>Pokročilé nastavenia</b> zvoľte <b>Čas odoslania</b> (napr. 08:30) a jazyk upozornení. Ak zapnete <b>Opakovať pripomenutie</b>, pripomienka sa opakuje, kým povinnosť nevybavíte.",
+        "shot": "Pokročilé nastavenia: čas odoslania, jazyk a opakovanie"
       },
       "s5": {
-        "title": "Zapnite push notifikácie na zariadení",
-        "body": "V nastaveniach zapnite <b>Push notifikácie na tomto zariadení</b> a potvrďte povolenie v prehliadači. Dostanete upozornenia aj keď máte aplikáciu zatvorenú.",
-        "shot": "Prepínač „Push notifikácie na tomto zariadení“ + povolenie v prehliadači"
+        "title": "Zapnite push na tomto zariadení",
+        "body": "Celkom dole v časti <b>Toto zariadenie</b> ťuknite na <b>Zapnúť</b> a potvrďte povolenie v prehliadači. Upozornenia potom prídu, aj keď je aplikácia zatvorená.",
+        "shot": "Push notifikácie na tomto zariadení s tlačidlom Zapnúť"
       },
-      "bannerSettings": "Hotovo s nastaveniami? Vráťte sa na <b>Domov</b> a pridajte prvé vozidlo a udalosť.",
+      "bannerSettings": "Nastavenia sú hotové. Vráťte sa na <b>Domov</b> a pridajte prvé vozidlo.",
+      "partVehicle": "Vozidlo a udalosti",
       "s6": {
         "title": "Pridajte vozidlo",
-        "body": "Na domovskej obrazovke v časti <b>Moje vozidlá</b> pridajte vozidlo. Môžete nahrať aj fotku, aby ste ho ľahko rozoznali.",
-        "shot": "Moje vozidlá → Pridať vozidlo (s fotkou)"
+        "body": "Na obrazovke <b>Domov</b> ťuknite na <b>Pridať vozidlo</b> a zadajte ŠPZ. Pri slovenskej ŠPZ ťuknite na <b>Načítať údaje podľa ŠPZ</b> — značku, model, rok a VIN doplníme z registra.",
+        "note": "Ak sa vozidlo v registri nenájde, vyplňte údaje ručne.",
+        "shot": "Formulár Pridať vozidlo so ŠPZ a tlačidlom Načítať údaje podľa ŠPZ"
       },
       "s7": {
-        "title": "Vytvorte prvú udalosť — zatiaľ len na objednanie",
-        "body": "Vytvorte udalosť (napr. <b>STK</b>, výmena oleja, PZP) a zadajte termín platnosti. V tejto chvíli stačí vedieť <b>dokedy</b> to treba stihnúť.",
-        "body2": "Aplikácia vám včas (štandardne 14 dní vopred) pripomenie, že sa máte <b>objednať</b>. Zvyšné detaily návštevy zatiaľ riešiť nemusíte.",
-        "shot": "Vytvorenie udalosti (napr. STK) s termínom"
+        "title": "Vyberte udalosti pre vozidlo",
+        "body": "Na stránke vozidla je zoznam <b>Odporúčané udalosti</b> — bežné povinnosti a úkony ako STK, EK, PZP, prezutie či servis. Pri tých, ktoré chcete mať pod kontrolou, ťuknite na <b>Pridať</b>. Udalosť sa pridá k vozidlu aj s prednastaveným opakovaním (napr. STK každé 2 roky) a nájdete ju na karte <b>Udalosti</b>.",
+        "body2": "Pridaná udalosť ešte nemá dátum, takže zatiaľ nič nepripomína. Čo v zozname chýba, pridáte na karte Udalosti cez <b>Vlastná udalosť</b>.",
+        "shot": "Zoznam Odporúčané udalosti s tlačidlami Pridať"
       },
-      "s8": {
-        "title": "Keď sa objednáte, doplňte detaily",
-        "body": "Keď máte v servise dohodnutý termín, v udalosti ťuknite na <b>Objednať</b> a zadajte dátum a čas návštevy.",
-        "body2": "Až <b>teraz</b>, keď poznáte všetky detaily, sa zapne pripomienka <b>návštevy</b> (napr. deň vopred). Pripomienky „objednajte sa“ sa automaticky prestanú posielať.",
-        "shot": "Označenie „Objednané“ + zadanie dátumu a času návštevy"
+      "eventTitle": "Každá udalosť má tri kroky",
+      "eventIntro": "Otvorte udalosť — na karte <b>Udalosti</b> pri vozidle alebo cez <b>Udalosti</b> v spodnej lište. Hore sú tri očíslované kroky: aktuálny je zvýraznený a hotový má fajku.",
+      "e1": {
+        "title": "Splniť do",
+        "body": "Zadajte dátum, dokedy to treba stihnúť (napr. koniec platnosti STK), a ako sa má udalosť opakovať. Ťuknite na <b>Uložiť</b>. Od tejto chvíle chodia pripomienky — najprv na to, aby ste sa stihli objednať.",
+        "shot": "Krok 1 Splniť do: termín povinnosti a opakovanie"
       },
-      "s9": {
-        "title": "Po návšteve označte ako dokončené",
-        "body": "Po vykonaní údržby udalosť označte ako <b>dokončenú</b>. Aplikácia automaticky naplánuje ďalší cyklus, takže na ďalší termín už myslieť nemusíte.",
-        "shot": "Označenie udalosti ako Dokončené"
+      "e2": {
+        "title": "Návšteva",
+        "body": "Keď máte v servise dohodnutý termín, zadajte dátum a čas návštevy a ťuknite na <b>Potvrdiť objednávku</b>. Pripomienky na objednanie sa zastavia a pred návštevou príde pripomienka termínu.",
+        "body2": "Ak to vybavíte bez objednania, ťuknite na <b>Preskočiť tento krok</b>.",
+        "shot": "Krok 2 Návšteva: dátum a čas návštevy, poskytovateľ a odhadovaná cena"
+      },
+      "e3": {
+        "title": "Hotovo",
+        "body": "Po vybavení zapíšte dátum, stav kilometrov a cenu a ťuknite na <b>Označiť ako hotové</b>. Opakovaná udalosť sa sama naplánuje na ďalší termín.",
+        "shot": "Krok 3 Hotovo: dátum, stav km, cena a poznámka"
+      },
+      "eventNote": "Pod krokmi je časť <b>Notifikácie</b>. Ukazuje, kedy príde najbližšia pripomienka. Pre túto jednu udalosť v nej viete upraviť dni, kanály a príjemcov alebo pripomienky vypnúť.",
+      "faqTitle": "Dobré vedieť",
+      "f1": {
+        "q": "Čo sa stane, keď udalosť vymažem?",
+        "a": "Všetky naplánované pripomienky k nej sa hneď zrušia a nič ďalšie nepríde. Udalosť zmizne zo zoznamov aj zo zvončeka. Odoslané e-maily a SMS sa už späť vziať nedajú. Odporúčanú udalosť môžete kedykoľvek pridať znova."
+      },
+      "f2": {
+        "q": "Ako odstránim upozornenia zo zvončeka?",
+        "a": "Otvorte zvonček. Jedno upozornenie odstránite krížikom, všetky naraz cez <b>Vymazať všetko</b>. Odstránia sa len zo zoznamu — pripomienky naplánované do budúcnosti chodia ďalej."
+      },
+      "f3": {
+        "q": "Ako pripomienky vypnem?",
+        "a": "Pre všetky vozidlá a udalosti: v Nastaveniach vypnite prepínač pri danej pripomienke. Len pre jednu udalosť: otvorte ju, rozbaľte <b>Notifikácie</b>, vypnite prepínač a uložte."
       },
       "doneTitle": "To je všetko 🎉",
-      "doneBody": "Nastavenia stačí spraviť raz. Potom len pridávate vozidlá a udalosti a FleetSync vás sám upozorní — objednať sa, prísť na termín aj vykonať úkon načas.",
+      "doneBody": "Nastavenia stačí spraviť raz. Potom len pridávate vozidlá a udalosti a FleetSync vás sám upozorní — objednať sa, prísť na termín aj označiť hotové.",
       "toSettings": "Na nastavenia",
       "toHome": "Na domov"
     },

@@ -11,9 +11,8 @@ import {
   Clock,
   Smartphone,
   Car,
-  CalendarPlus,
-  CalendarCheck,
-  CheckCircle2,
+  ListChecks,
+  Send,
   Info,
 } from 'lucide-react'
 
@@ -27,39 +26,33 @@ function Shot({ src, alt }: { src: string; alt: string }) {
       src={src}
       alt={alt}
       loading="lazy"
-      className="mt-4 w-full rounded-xl border border-white/10"
+      className="mt-4 mx-auto block w-full max-w-sm rounded-xl border border-white/10"
     />
   )
 }
 
-function Step({
-  n,
-  icon,
+function Card({
+  badge,
+  label,
   title,
   children,
   img,
   alt,
-  krok,
 }: {
-  n: number
-  icon: ReactNode
+  badge: ReactNode
+  label?: string
   title: string
   children: ReactNode
   img: string
   alt: string
-  krok: string
 }) {
   return (
     <div className="rounded-2xl bg-white/5 border border-white/10 p-5">
       <div className="flex items-center gap-3 mb-3">
-        <div className="w-9 h-9 rounded-xl bg-pictus-lime/15 text-pictus-lime flex items-center justify-center shrink-0">
-          {icon}
-        </div>
+        {badge}
         <div>
-          <div className="text-xs text-pictus-lime font-medium">
-            {krok} {n}
-          </div>
-          <h2 className="text-lg font-medium leading-tight">{title}</h2>
+          {label && <div className="text-xs text-pictus-lime font-medium">{label}</div>}
+          <h3 className="text-lg font-medium leading-tight">{title}</h3>
         </div>
       </div>
       <div className="text-sm text-gray-300 leading-relaxed space-y-2">{children}</div>
@@ -68,14 +61,34 @@ function Step({
   )
 }
 
+function IconBadge({ children }: { children: ReactNode }) {
+  return (
+    <div className="w-9 h-9 rounded-xl bg-pictus-lime/15 text-pictus-lime flex items-center justify-center shrink-0">
+      {children}
+    </div>
+  )
+}
+
+function NumberBadge({ n }: { n: number }) {
+  return (
+    <div className="w-9 h-9 rounded-full bg-pictus-lime text-pictus-black font-bold flex items-center justify-center shrink-0">
+      {n}
+    </div>
+  )
+}
+
+function PartTitle({ children }: { children: ReactNode }) {
+  return <h2 className="pt-3 text-xl font-medium">{children}</h2>
+}
+
 export default function CarCareGetStartedView() {
   const t = useTranslations('CarCare')
   const g = (k: string) => t(`getStarted.${k}`)
   const gr = (k: string) => t.rich(`getStarted.${k}`, B)
-  const krok = g('krok')
   const locale = useLocale()
   const loc = ['sk', 'en', 'hu', 'de'].includes(locale) ? locale : 'sk'
-  const img = (n: number) => `/carcare/guide/${loc}/step${n}.png`
+  const img = (name: string) => `/carcare/guide/${loc}/${name}.png`
+  const step = (n: number) => `${g('krok')} ${n}`
 
   return (
     <div className="min-h-screen bg-pictus-black text-pictus-white font-brutal-milk pb-24">
@@ -97,111 +110,161 @@ export default function CarCareGetStartedView() {
           <p>{gr('intro')}</p>
         </div>
 
-        <Step
-          n={1}
-          krok={krok}
-          icon={<Settings className="w-5 h-5" />}
+        <PartTitle>{g('partSettings')}</PartTitle>
+
+        <Card
+          badge={
+            <IconBadge>
+              <BellRing className="w-5 h-5" />
+            </IconBadge>
+          }
+          label={step(1)}
           title={g('s1.title')}
-          img={img(1)}
+          img={img('settings-reminders')}
           alt={g('s1.shot')}
         >
           <p>{gr('s1.body')}</p>
-        </Step>
+          <p className="text-gray-400">{g('s1.note')}</p>
+        </Card>
 
-        <Step
-          n={2}
-          krok={krok}
-          icon={<Users className="w-5 h-5" />}
+        <Card
+          badge={
+            <IconBadge>
+              <Send className="w-5 h-5" />
+            </IconBadge>
+          }
+          label={step(2)}
           title={g('s2.title')}
-          img={img(2)}
+          img={img('settings-channels')}
           alt={g('s2.shot')}
         >
           <p>{gr('s2.body')}</p>
-        </Step>
+          <p className="text-gray-400">{g('s2.note')}</p>
+        </Card>
 
-        <Step
-          n={3}
-          krok={krok}
-          icon={<BellRing className="w-5 h-5" />}
+        <Card
+          badge={
+            <IconBadge>
+              <Users className="w-5 h-5" />
+            </IconBadge>
+          }
+          label={step(3)}
           title={g('s3.title')}
-          img={img(3)}
+          img={img('settings-recipients')}
           alt={g('s3.shot')}
         >
           <p>{gr('s3.body')}</p>
-          <p className="text-gray-400">{g('s3.note')}</p>
-        </Step>
+        </Card>
 
-        <Step
-          n={4}
-          krok={krok}
-          icon={<Clock className="w-5 h-5" />}
+        <Card
+          badge={
+            <IconBadge>
+              <Clock className="w-5 h-5" />
+            </IconBadge>
+          }
+          label={step(4)}
           title={g('s4.title')}
-          img={img(4)}
+          img={img('settings-advanced')}
           alt={g('s4.shot')}
         >
           <p>{gr('s4.body')}</p>
-        </Step>
+        </Card>
 
-        <Step
-          n={5}
-          krok={krok}
-          icon={<Smartphone className="w-5 h-5" />}
+        <Card
+          badge={
+            <IconBadge>
+              <Smartphone className="w-5 h-5" />
+            </IconBadge>
+          }
+          label={step(5)}
           title={g('s5.title')}
-          img={img(5)}
+          img={img('settings-push')}
           alt={g('s5.shot')}
         >
           <p>{gr('s5.body')}</p>
-        </Step>
+        </Card>
 
         <div className="rounded-2xl bg-pictus-lime/10 border border-pictus-lime/25 p-4 text-sm text-gray-200">
           {gr('bannerSettings')}
         </div>
 
-        <Step
-          n={6}
-          krok={krok}
-          icon={<Car className="w-5 h-5" />}
+        <PartTitle>{g('partVehicle')}</PartTitle>
+
+        <Card
+          badge={
+            <IconBadge>
+              <Car className="w-5 h-5" />
+            </IconBadge>
+          }
+          label={step(6)}
           title={g('s6.title')}
-          img={img(6)}
+          img={img('vehicle-add')}
           alt={g('s6.shot')}
         >
           <p>{gr('s6.body')}</p>
-        </Step>
+          <p className="text-gray-400">{g('s6.note')}</p>
+        </Card>
 
-        <Step
-          n={7}
-          krok={krok}
-          icon={<CalendarPlus className="w-5 h-5" />}
+        <Card
+          badge={
+            <IconBadge>
+              <ListChecks className="w-5 h-5" />
+            </IconBadge>
+          }
+          label={step(7)}
           title={g('s7.title')}
-          img={img(7)}
+          img={img('vehicle-track')}
           alt={g('s7.shot')}
         >
           <p>{gr('s7.body')}</p>
           <p>{gr('s7.body2')}</p>
-        </Step>
+        </Card>
 
-        <Step
-          n={8}
-          krok={krok}
-          icon={<CalendarCheck className="w-5 h-5" />}
-          title={g('s8.title')}
-          img={img(8)}
-          alt={g('s8.shot')}
-        >
-          <p>{gr('s8.body')}</p>
-          <p>{gr('s8.body2')}</p>
-        </Step>
+        <PartTitle>{g('eventTitle')}</PartTitle>
+        <p className="text-sm text-gray-300 leading-relaxed">{gr('eventIntro')}</p>
 
-        <Step
-          n={9}
-          krok={krok}
-          icon={<CheckCircle2 className="w-5 h-5" />}
-          title={g('s9.title')}
-          img={img(9)}
-          alt={g('s9.shot')}
+        <Card
+          badge={<NumberBadge n={1} />}
+          title={g('e1.title')}
+          img={img('event-step1')}
+          alt={g('e1.shot')}
         >
-          <p>{gr('s9.body')}</p>
-        </Step>
+          <p>{gr('e1.body')}</p>
+        </Card>
+
+        <Card
+          badge={<NumberBadge n={2} />}
+          title={g('e2.title')}
+          img={img('event-step2')}
+          alt={g('e2.shot')}
+        >
+          <p>{gr('e2.body')}</p>
+          <p>{gr('e2.body2')}</p>
+        </Card>
+
+        <Card
+          badge={<NumberBadge n={3} />}
+          title={g('e3.title')}
+          img={img('event-step3')}
+          alt={g('e3.shot')}
+        >
+          <p>{gr('e3.body')}</p>
+        </Card>
+
+        <div className="flex items-start gap-2 rounded-2xl bg-pictus-lime/5 border border-pictus-lime/20 p-4 text-sm text-gray-300">
+          <Info className="w-4 h-4 text-pictus-lime shrink-0 mt-0.5" />
+          <p>{gr('eventNote')}</p>
+        </div>
+
+        <PartTitle>{g('faqTitle')}</PartTitle>
+        <div className="rounded-2xl bg-white/5 border border-white/10 p-5 space-y-4 text-sm">
+          {['f1', 'f2', 'f3'].map((key) => (
+            <div key={key}>
+              <h3 className="font-medium text-pictus-white">{g(`${key}.q`)}</h3>
+              <p className="mt-1 text-gray-300 leading-relaxed">{gr(`${key}.a`)}</p>
+            </div>
+          ))}
+        </div>
 
         <div className="rounded-2xl bg-white/5 border border-white/10 p-5 text-sm text-gray-300">
           <h2 className="text-base font-medium text-pictus-white mb-1">{g('doneTitle')}</h2>

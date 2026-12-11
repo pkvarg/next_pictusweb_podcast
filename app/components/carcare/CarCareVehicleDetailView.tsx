@@ -607,7 +607,8 @@ export default function CarCareVehicleDetailView({
 
         {tab === 'prehlad' && canModify && data.suggestions.length > 0 && (
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-3">{t('vehicle.suggested')}</h2>
+            <h2 className="text-xl font-bold mb-1">{t('vehicle.suggested')}</h2>
+            <p className="text-sm text-gray-400 mb-3">{t('vehicle.suggestedHint')}</p>
             <div className="space-y-3">
               {data.suggestions.map((s) => {
                 const done = activated.has(s.key)
