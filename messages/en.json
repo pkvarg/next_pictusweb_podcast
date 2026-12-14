@@ -1815,6 +1815,8 @@
       "recDateOrMileage": "Date or mileage",
       "stageBookingLabel": "Booking reminder",
       "stageBookingHint": "Reminds you to schedule an appointment.",
+      "stageAheadLabel": "Advance reminder",
+      "stageAheadHint": "Reminds you ahead of time, so you can sort it out.",
       "stageAppointmentLabel": "Appointment reminder",
       "stageAppointmentHint": "Reminds you of an upcoming appointment.",
       "stageDeadlineLabel": "Deadline reminder",

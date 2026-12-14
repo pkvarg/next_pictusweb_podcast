@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import prisma from '@/db/db'
 import { dispatchDue } from '@/lib/carcare/scheduler'
-import type { Channels, DeliveryContext } from '@/lib/carcare/channels'
+import { reminderDetails, type Channels, type DeliveryContext } from '@/lib/carcare/channels'
 
 let organizationId: string
 let userId: string
@@ -162,5 +162,46 @@ describe('dispatcher', () => {
     const d = await prisma.notificationDelivery.findUnique({ where: { id: sms.id } })
     expect(d?.status).toBe('SUPPRESSED')
     expect(d?.suppressedReason).toBe('channel not opted in')
+  })
+
+  it('hands the channel the vehicle, the due date and the booked visit', async () => {
+    const provider = await prisma.provider.create({
+      data: { organizationId, name: 'ITEST STK' },
+    })
+    const scheduledAt = new Date('2026-02-04T08:30:00Z')
+    await prisma.appointment.create({
+      data: {
+        occurrenceId,
+        providerId: provider.id,
+        scheduledAt: new Date('2026-01-20T08:30:00Z'),
+        status: 'CANCELLED',
+      },
+    })
+    await prisma.appointment.create({
+      data: { occurrenceId, providerId: provider.id, scheduledAt, status: 'BOOKED' },
+    })
+    await prisma.myVehicle.update({
+      where: { id: vehicleId },
+      data: { make: 'KIA', model: 'Rio' },
+    })
+    let seen: DeliveryContext | undefined
+    const capture: Channels = { ...fakeChannels, EMAIL: async (d) => void (seen = d) }
+    try {
+      await makeDelivery('EMAIL', PAST)
+      await dispatchDue(prisma, capture)
+      expect(seen).toBeDefined()
+      const vehicle = await prisma.myVehicle.findUniqueOrThrow({ where: { id: vehicleId } })
+      expect(reminderDetails(seen!, new Date('2026-02-03T11:30:00Z'))).toEqual({
+        action: 'BOOK',
+        vehicle: 'KIA Rio',
+        plate: vehicle.registration,
+        dueDate: '2026-02-06',
+        daysLeft: 3,
+        visit: { date: '2026-02-04', time: '09:30', daysLeft: 1, place: 'ITEST STK' },
+      })
+    } finally {
+      await prisma.appointment.deleteMany({ where: { occurrenceId } })
+      await prisma.provider.deleteMany({ where: { id: provider.id } })
+    }
   })
 })

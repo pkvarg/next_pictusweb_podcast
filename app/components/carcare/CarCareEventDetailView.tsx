@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Link, useRouter } from '@/i18n/routing'
 import { formatDate, formatDateTime } from '@/lib/carcare/datetime'
+import { eventHasVisit, reminderAction } from '@/lib/carcare/eventFlow'
 import InfoTip from './InfoTip'
 import {
   ArrowLeft,
@@ -188,9 +189,18 @@ export default function CarCareEventDetailView({
   const router = useRouter()
   const fmt = (iso: string | null) => formatDate(iso)
   const fmtDateTime = (iso: string) => formatDateTime(iso)
+  // An event without a visit has no visit reminder. The first reminder is about booking
+  // only where the event is a garage visit; elsewhere that row gets a neutral name.
+  const visitEvent = eventHasVisit(data.event) || !!data.current?.appointment
+  const stageRows = visitEvent ? STAGE_UI : STAGE_UI.filter((s) => s.stage !== 'APPOINTMENT')
+  const bookingEvent = reminderAction(data.event) === 'BOOK'
+  const stageText = (s: (typeof STAGE_UI)[number]) =>
+    !bookingEvent && s.stage === 'BOOKING'
+      ? { label: t('ev.stageAheadLabel'), hint: t('ev.stageAheadHint') }
+      : { label: t(s.labelKey), hint: t(s.hintKey) }
   const stageLabel = (stage: string) => {
     const s = STAGE_UI.find((x) => x.stage === stage)
-    return s ? t(s.labelKey) : stage
+    return s ? stageText(s).label : stage
   }
   const canModify = data.canModify !== false
   type Step = 'date' | 'visit' | 'done'
@@ -551,8 +561,7 @@ export default function CarCareEventDetailView({
   // The numbered steps are the things you do, in order, for the current occurrence. Events
   // that are only renewed, paid or bought have no garage visit, so they get two steps.
   const finished = !data.current
-  const hasVisitStep =
-    ['BOOK', 'INSPECT', 'CUSTOM'].includes(data.event.actionType) || !!data.current?.appointment
+  const hasVisitStep = visitEvent
   const dateSet =
     !!data.current?.dueDate ||
     (data.event.recurrenceType === 'MILEAGE' && data.current?.dueMileage != null)
@@ -1128,17 +1137,17 @@ export default function CarCareEventDetailView({
                     <div
                       className={`space-y-3 mt-4 ${notifActive ? '' : 'opacity-40 pointer-events-none'}`}
                     >
-                      {STAGE_UI.map((s) => (
+                      {stageRows.map((s) => (
                         <div
                           key={s.stage}
                           className="flex items-center gap-3 py-2 border-b border-white/[0.06] last:border-0"
                         >
                           <div className="min-w-0 flex-1">
                             <p className="text-pictus-white text-sm font-medium inline-flex items-center gap-1.5">
-                              {t(s.labelKey)}
-                              <InfoTip text={t(s.hintKey)} />
+                              {stageText(s).label}
+                              <InfoTip text={stageText(s).hint} />
                             </p>
-                            <p className="text-xs text-gray-500">{t(s.hintKey)}</p>
+                            <p className="text-xs text-gray-500">{stageText(s).hint}</p>
                           </div>
                           {s.lead && stages[s.stage].active && (
                             <div className="flex items-center gap-1 shrink-0">

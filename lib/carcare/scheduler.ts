@@ -574,6 +574,13 @@ export async function dispatchDue(
                 },
               },
             },
+            vehicle: { select: { registration: true, nickname: true, make: true, model: true } },
+            appointments: {
+              where: { status: 'BOOKED' },
+              orderBy: { scheduledAt: 'desc' },
+              take: 1,
+              select: { scheduledAt: true, provider: { select: { name: true } } },
+            },
           },
         },
       },

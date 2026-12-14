@@ -23,7 +23,12 @@ export default function CarCareEventDetailPage({ params }: { params: Promise<{ i
   }, [id])
 
   useEffect(() => {
-    if (status === 'unauthenticated') router.replace('/auth/login')
+    if (status === 'unauthenticated') {
+      router.replace({
+        pathname: '/auth/login',
+        query: { callbackUrl: window.location.pathname },
+      })
+    }
   }, [status, router])
 
   useEffect(() => {

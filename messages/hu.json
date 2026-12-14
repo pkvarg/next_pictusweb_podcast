@@ -1815,6 +1815,8 @@
       "recDateOrMileage": "Dátum vagy kilométer",
       "stageBookingLabel": "Foglalási emlékeztető",
       "stageBookingHint": "Emlékeztet, hogy foglaljon időpontot.",
+      "stageAheadLabel": "Előzetes emlékeztető",
+      "stageAheadHint": "Időben emlékeztet, hogy el tudja intézni.",
       "stageAppointmentLabel": "Időpont-emlékeztető",
       "stageAppointmentHint": "Emlékeztet a közelgő időpontra.",
       "stageDeadlineLabel": "Határidő-emlékeztető",

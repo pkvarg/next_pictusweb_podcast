@@ -1815,6 +1815,8 @@
       "recDateOrMileage": "Dátum alebo km",
       "stageBookingLabel": "Pripomenutie na objednanie",
       "stageBookingHint": "Upozorníme vás, aby ste sa stihli včas objednať.",
+      "stageAheadLabel": "Pripomenutie vopred",
+      "stageAheadHint": "Upozorníme vás vopred, aby ste to stihli vybaviť.",
       "stageAppointmentLabel": "Pripomenutie termínu návštevy",
       "stageAppointmentHint": "Pripomenieme vám blížiacu sa dohodnutú návštevu.",
       "stageDeadlineLabel": "Pripomenutie konečného termínu",

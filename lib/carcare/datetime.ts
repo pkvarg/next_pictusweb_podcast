@@ -38,3 +38,22 @@ export function formatDateTime(value: string | number | Date | null | undefined)
   const p = parts(d, true)
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`
 }
+
+// YYYY-MM-DD in Europe/Bratislava, for values passed on to the reminder texts.
+export function localDateISO(value: string | number | Date): string {
+  const p = parts(new Date(value), false)
+  return `${p.year}-${p.month}-${p.day}`
+}
+
+// HH:MM in Europe/Bratislava.
+export function localTime(value: string | number | Date): string {
+  const p = parts(new Date(value), true)
+  return `${p.hour}:${p.minute}`
+}
+
+// Whole calendar days from one moment to another, counted in Europe/Bratislava dates, so a
+// reminder sent at noon for a due date the next morning still says "tomorrow".
+export function localDaysBetween(from: string | number | Date, to: string | number | Date): number {
+  const day = (v: string | number | Date) => Date.parse(`${localDateISO(v)}T00:00:00Z`)
+  return Math.round((day(to) - day(from)) / 86_400_000)
+}

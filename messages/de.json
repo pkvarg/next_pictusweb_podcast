@@ -1815,6 +1815,8 @@
       "recDateOrMileage": "Datum oder Kilometerstand",
       "stageBookingLabel": "Buchungserinnerung",
       "stageBookingHint": "Erinnert Sie daran, einen Besuch zu vereinbaren.",
+      "stageAheadLabel": "Vorab-Erinnerung",
+      "stageAheadHint": "Erinnert Sie rechtzeitig, damit Sie es erledigen können.",
       "stageAppointmentLabel": "Besuchserinnerung",
       "stageAppointmentHint": "Erinnert Sie an einen bevorstehenden Besuch.",
       "stageDeadlineLabel": "Fälligkeitserinnerung",
