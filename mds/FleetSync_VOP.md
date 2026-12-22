@@ -126,7 +126,7 @@ Zapísaná: Okresný súd Nitra, oddiel: Sro, vložka č. 57457/N
 
 - zabezpečiť dostupnosť Služby v rozsahu primeranom pre SaaS služby (cieľová dostupnosť 99 % v rámci kalendárneho mesiaca, s výnimkou plánovanej údržby),
 - informovať Používateľa o plánovaných výpadkoch Služby s primeraným predstihom,
-- chrániť osobné údaje Používateľa v súlade s nariadením GDPR a zákonom č. 18/2018 Z. z.,
+- chrániť osobné údaje Používateľa v súlade s nariadením GDPR a zákonom č. 339/2026 Z. z.,
 - poskytovať zákaznícku podporu prostredníctvom e-mailu.
 
   6.2. Poskytovateľ má právo:
@@ -218,7 +218,7 @@ Zapísaná: Okresný súd Nitra, oddiel: Sro, vložka č. 57457/N
 
 ## 11. Ochrana osobných údajov
 
-11.1. Poskytovateľ spracúva osobné údaje Používateľa v súlade s nariadením Európskeho parlamentu a Rady (EÚ) 2016/679 (GDPR) a zákonom č. 18/2018 Z. z. o ochrane osobných údajov.
+11.1. Poskytovateľ spracúva osobné údaje Používateľa v súlade s nariadením Európskeho parlamentu a Rady (EÚ) 2016/679 (GDPR) a zákonom č. 339/2026 Z. z. o ochrane osobných údajov.
 
 11.2. Podrobné informácie o spracúvaní osobných údajov sú uvedené v samostatnom dokumente „Zásady ochrany osobných údajov", ktorý je dostupný na webovej stránke Služby a tvorí neoddeliteľnú súčasť týchto VOP.
 
@@ -271,7 +271,7 @@ Zapísaná: Okresný súd Nitra, oddiel: Sro, vložka č. 57457/N
 - zákonom č. 513/1991 Zb. (Obchodný zákonník),
 - zákonom č. 40/1964 Zb. (Občiansky zákonník),
 - zákonom č. 102/2014 Z. z. o ochrane spotrebiteľa pri predaji na diaľku,
-- zákonom č. 18/2018 Z. z. o ochrane osobných údajov.
+- zákonom č. 339/2026 Z. z. o ochrane osobných údajov.
 
 ---
 
